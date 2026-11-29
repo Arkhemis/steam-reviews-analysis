@@ -107,7 +107,7 @@ ranked AS (
 
 ),
 
-winner_keys AS (
+winner_keys AS (  -- noqa: ST03
 
     SELECT
         app_id,
