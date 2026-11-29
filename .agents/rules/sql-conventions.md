@@ -68,7 +68,7 @@ When several sources share the same schema, union them first (adding a discrimin
 
 ### S8 — Propagate columns with `*`
 
-To keep all of a CTE's columns and add a few, write `r.*, l.language_name` rather than copying the list, even if some columns are dropped downstream. Use `* EXCEPT (col)` to drop one and `* REPLACE (expr AS col)` to rewrite one.
+To keep all of a CTE's columns and add a few, write `r.*, l.language_name` rather than copying the list, even if some columns are dropped downstream. Use `* EXCEPT (col)` to drop one; to rewrite one, drop it and recompute it next to the `*` (sqlfluff can't parse `* REPLACE`).
 
 ### S9 — Identifiers and functions are case-sensitive
 

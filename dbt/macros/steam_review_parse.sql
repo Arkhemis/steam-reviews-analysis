@@ -6,6 +6,7 @@ WITH parsed AS (
         recommendation_id,
         app_id,
 
+        -- exception S15: never NULL, but OrNull keeps the Nullable type of the table contract
         toUInt64OrNull(payload.author.steamid::String) AS author_steamid,
         payload.author.personaname::Nullable(String) AS author_personaname,
         payload.author.profile_url::Nullable(String) AS author_profile_url,
@@ -29,6 +30,7 @@ WITH parsed AS (
             payload.votes_funny::Nullable(Int64)
             - if(payload.votes_funny::Nullable(Int64) > 2147483647, 4294967296, 0)
         ) AS nb_votes_funny,
+        -- exception S15: same as author_steamid
         toDecimal128OrNull(payload.weighted_vote_score::String, 20) AS weighted_vote_score,
         payload.comment_count::Nullable(Int32) AS nb_comments,
         payload.steam_purchase::Nullable(Bool) AS steam_purchase,
@@ -37,6 +39,7 @@ WITH parsed AS (
         payload.primarily_steam_deck::Nullable(Bool) AS primarily_steam_deck,
         payload.refunded::Nullable(Bool) AS refunded,
 
+        -- In milliseconds, not always whole seconds
         fromUnixTimestamp64Milli(
             toInt64(payload.app_release_date::Nullable(Float64) * 1000), 'UTC'
         ) AS app_release_ts,
@@ -61,7 +64,8 @@ SELECT
     *,
 
     -- Computed here so the text isn't read again downstream.
-    toNullable(toUInt32(lengthUTF8(review_text))) AS review_text_length,
+    toUInt32(lengthUTF8(review_text)) AS review_text_length,
+    -- review_text is never NULL: ifNull here and in has_profanity only makes the type Bool, as the contract expects.
     -- Checklist (✅ / ☐) or plain link.
     toBool(ifNull(match(review_text, '[✅☐]|^\\s*(?:https?://|www\\.)\\S+\\s*$'), false)) AS is_generic,
     toBool({{ has_profanity('review_text', 'language') }}) AS has_profanity

@@ -3,18 +3,8 @@ version: 2
 models:
   - name: catalogue_review_trend_daily
     description: >
-      Global rollup of game_review_trend_daily: one row per day, all games
-      combined. Same relationship to game_review_trend_daily as
-      language_review_score_global to language_review_score.
-
-      It exists for the grain, not for novelty: a catalogue sentiment curve
-      or a daily review volume used to be read by re-aggregating twelve
-      months of (game, day) on every display — hundreds of thousands of
-      rows to render 365. Here, one row per day, read from a table sorted
-      by date.
-
-      The grain is the review's creation day, not its edit day: it comes
-      as is from the source model.
+      Daily review volume and score, all games combined. One row per review
+      creation day.
     data_tests:
       - unique:
           column_name: review_date

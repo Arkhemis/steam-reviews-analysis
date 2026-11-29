@@ -7,17 +7,19 @@ SELECT
     -- announcement_body.gid is the post id, distinct from the event gid
     JSONExtract(payload, 'announcement_body', 'gid', 'Nullable(String)') AS announcement_gid,
 
-    -- 28 = news, 12/13/14 = update, 20/21/35 = promo, 11 = stream, 10 = release
+    -- Grouped into families in steam_event_categorized
     JSONExtract(payload, 'event_type', 'Nullable(Int32)') AS event_type,
     JSONExtract(payload, 'comment_type', 'Nullable(String)') AS comment_type,
 
+    -- 0 and '' when the event ships no build
     nullIf(JSONExtract(payload, 'build_id', 'Nullable(Int64)'), 0) AS build_id,
     nullIf(JSONExtract(payload, 'build_branch', 'Nullable(String)'), '') AS build_branch,
 
     JSONExtract(payload, 'announcement_body', 'headline', 'Nullable(String)') AS headline,
-    JSONExtract(payload, 'announcement_body', 'body', 'Nullable(String)') AS announcement_text,
+    JSONExtractString(payload, 'announcement_body', 'body') AS announcement_text,
     JSONExtract(payload, 'announcement_body', 'tags', 'Array(String)') AS tags,
 
+    -- CP02: sqlfluff doesn't take Steam's rtime32_start_time as snake case.
     toDateTime(rtime32_start_time, 'UTC') AS start_ts,  -- noqa: CP02
     toDateTime(JSONExtract(payload, 'announcement_body', 'posttime', 'Nullable(Int64)'), 'UTC') AS post_ts,
     toDateTime(JSONExtract(payload, 'announcement_body', 'updatetime', 'Nullable(Int64)'), 'UTC') AS update_ts,

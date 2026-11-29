@@ -64,7 +64,7 @@ flowchart LR
 ### Transformation (dbt)
 
 - **clean** — `steam_review`, `steam_event`, `igdb_game`, `game_review_count`: flatten and type the raw JSON, and deduplicate reviews down to their latest version. `steam_review` is an append-only `ReplacingMergeTree` table: each night inserts the new versions, and merges keep the latest one — the raw review table alone is ~180 M rows.
-- **prep** — `steam_review_agg` (playtime medians, Steam Deck and refund shares), `playstation_game_rating` (per game, concepts weighted by their rating count, with the PlayStation platforms covered) and `xbox_game_rating` (per game, editions weighted by their rating count, with the Xbox and PC platforms covered), `language_review_score` and `steam_event_categorized`.
+- **prep** — `steam_review_agg` (playtime medians, Steam Deck and refund shares), `console_game_rating` (per game and store, PS Store concepts or Microsoft Store products weighted by their rating count, with the platforms covered), `language_review_score` and `steam_event_categorized`.
 - **report** — `game_stats`, `game_review_trend_daily`, its two rollups `catalogue_review_trend_daily` (one row per day, all games) and `game_window_score` (one row per game and window: week, previous week, 30 days, year to date), which spare a consumer from re-aggregating a year of `(game, day)`, `review_highlight` (per game, side and language: the 30 most helpful reviews, plus up to 10 crude and 10 funny ones for the duel), `review_window_highlight` (the five funniest and five most helpful recent reviews per window and language, one per game), `game_event_highlight` and `language_review_score_global`.
 
 ## Jobs and schedules

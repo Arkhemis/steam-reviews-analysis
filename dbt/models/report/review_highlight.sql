@@ -7,8 +7,8 @@
 
 -- Keys in sort order: otherwise clean.steam_review gets fully re-sorted.
 SELECT
-    t.rank_in_game,
-    t.pick,
+    p.rank_in_game,
+    p.pick,
 
     s.recommendation_id AS recommendation_id,
     s.app_id AS app_id,
@@ -29,5 +29,5 @@ SELECT
     s.creation_ts
 
 FROM {{ ref('steam_review') }} AS s
-INNER JOIN {{ ref('review_highlight_pick') }} AS t
+INNER JOIN {{ ref('review_highlight_pick') }} AS p
     USING (app_id, recommendation_id, update_ts)

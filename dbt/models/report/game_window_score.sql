@@ -58,11 +58,11 @@ SELECT
     sum(t.nb_reviews) AS nb_reviews,
     sum(t.nb_positive_reviews) AS nb_positive_reviews,
     round(
-        sum(t.nb_positive_reviews) / nullIf(sum(t.nb_reviews), 0),
+        sum(t.nb_positive_reviews) / sum(t.nb_reviews),
         4
     ) AS pct_positive_reviews
 -- Five windows: a filtered product, since a join on an inequality alone isn't possible.
 FROM {{ ref('game_review_trend_daily') }} AS t
 CROSS JOIN windows AS w
 WHERE t.review_date BETWEEN w.start_date AND w.end_date
-GROUP BY w.window_name, t.app_id, w.start_date, w.end_date
+GROUP BY ALL

@@ -3,10 +3,9 @@ version: 2
 models:
   - name: steam_review
     description: >
-      Latest version of each Steam review, cleaned and typed from the raw JSON
-      payload. ReplacingMergeTree(review_version) table, fed by appends:
-      superseded versions disappear on merge, and final = 1 hides them
-      before that. A parse fix is applied by UPDATE, without a rebuild.
+      Latest version of each Steam review, typed from the raw payload. One row
+      per review: superseded versions disappear on merge, and final = 1 hides
+      them before that.
     # Whole table on Sundays only; otherwise the last 3 days.
     data_tests:
       - weekly_unique_combination_of_columns:
@@ -87,9 +86,7 @@ models:
       - name: review_text_length
         data_type: "Nullable(UInt32)"
         description: >
-          Length of review_text in characters (NULL if the review has no
-          text). Materialized so downstream models can filter on size
-          without rereading the whole review_text column.
+          Length of review_text in characters.
 
       - name: is_generic
         data_type: "Bool"

@@ -3,9 +3,8 @@ version: 2
 models:
   - name: language_review_score_global
     description: >
-      Global rollup of the intermediate model language_review_score: one row
-      per declared language, all games combined. Replaces the old report model
-      language_review_score, which aggregated directly from steam_review.
+      Volume and score of reviews per declared language, all games combined.
+      One row per language.
     data_tests:
       - unique:
           column_name: language
@@ -13,7 +12,7 @@ models:
       - name: language
         description: >
           Declared language of the review (Steam language code, e.g. french,
-          english), or 'unknown' if the source payload has none.
+          english).
         data_tests:
           - not_null
 

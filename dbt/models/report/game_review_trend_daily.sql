@@ -9,4 +9,4 @@ SELECT
     countIf(NOT voted_up) AS nb_negative_reviews,
     round(countIf(voted_up) / count(), 4) AS pct_positive_reviews
 FROM {{ ref('steam_review') }}
-GROUP BY 1, 2
+GROUP BY ALL

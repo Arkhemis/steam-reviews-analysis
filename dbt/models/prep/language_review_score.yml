@@ -3,10 +3,8 @@ version: 2
 models:
   - name: language_review_score
     description: >
-      Volume and score (% positive reviews) per declared language, for each game.
-      One row per (app_id, language). Read directly by the website, which filters
-      on app_id: renaming it or making it ephemeral breaks the game pages, as
-      removing the old report model game_language_distribution did.
+      Volume and score of each game's reviews per declared language. One row
+      per (app_id, language). Read directly by the website's game pages.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -22,7 +20,7 @@ models:
       - name: language
         description: >
           Declared language of the review (Steam language code, e.g. french,
-          english), or 'unknown' if the source payload has none.
+          english).
         data_tests:
           - not_null
 

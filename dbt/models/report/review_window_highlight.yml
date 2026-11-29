@@ -3,25 +3,9 @@ version: 2
 models:
   - name: review_window_highlight
     description: >
-      Featured reviews on the home page: for each rolling window
-      (week, month), each category (funny, helpful) and each language, the
-      five best-voted recent reviews. One row per (window,
-      category, language, rank).
-
-      A review is eligible if it was written during the window, exceeds
-      min_review_length characters (the same threshold as
-      review_highlight) and is not a generic checklist. A game
-      can hold only one spot per podium: its best review is
-      picked first, then games are ranked against each other.
-
-      Without this model, the website would have to scan clean.steam_review — a
-      table of several tens of GB, sorted by game rather than by date — on every
-      cache expiry. The scan is done here once a night, restricted
-      to the last thirty days.
-
-      Bounds are anchored on the latest date present in
-      game_review_trend_daily, not on today's date, as in
-      game_window_score.
+      Featured reviews of the home page: per rolling window (week, month),
+      category (funny, helpful) and language, the five best-voted recent
+      reviews, one per game. One row per (window, category, language, rank).
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:

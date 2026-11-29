@@ -14,6 +14,7 @@ WITH eligible_events AS (
         image_urls,
         nb_votes_up + nb_votes_down AS nb_votes,
 
+        -- No vote: no negative share
         coalesce(
             nb_votes_down / nullIf(nb_votes_up + nb_votes_down, 0),
             0
@@ -32,7 +33,7 @@ monthly_score AS (
         sum(nb_reviews) AS reviews,
         sum(nb_positive_reviews) AS positive_reviews
     FROM {{ ref('game_review_trend_daily') }}
-    GROUP BY 1, 2
+    GROUP BY ALL
 
 ),
 
@@ -42,7 +43,7 @@ monthly_baseline AS (
         app_id,
         review_month,
         reviews,
-        positive_reviews / nullIf(reviews, 0) AS pct_positive_reviews,
+        positive_reviews / reviews AS pct_positive_reviews,
 
         -- First month: empty window, NULL baseline.
         sum(positive_reviews) OVER w
@@ -117,6 +118,7 @@ shock_rescue AS (
     QUALIFY
         row_number() OVER (
             PARTITION BY e.app_id, toStartOfMonth(e.start_date)
+            -- A month that dropped picks the most rejected announcement, a month that rose the best received
             ORDER BY
                 CASE WHEN s.delta < 0 THEN e.pct_negative_votes ELSE -e.pct_negative_votes END DESC,
                 e.nb_votes DESC,
@@ -149,14 +151,8 @@ selected AS (
 )
 
 SELECT
-    e.app_id AS app_id,
-    e.gid AS gid,
-    e.start_date,
-    e.event_category,
-    e.headline,
-    e.nb_votes_up,
-    e.nb_votes_down,
-    e.nb_comments,
+    e.* EXCEPT (image_urls, nb_votes, pct_negative_votes),
+    round(e.pct_negative_votes, 4) AS pct_negative_votes,
 
     row_number() OVER (
         PARTITION BY e.app_id, toYear(e.start_date)
@@ -165,8 +161,6 @@ SELECT
 
     -- An empty array returns ''.
     if(empty(e.image_urls), NULL, e.image_urls[1]) AS image_url,
-
-    round(e.pct_negative_votes, 4) AS pct_negative_votes,
 
     CAST(
         e.pct_negative_votes <= {{ var('controversy_pct_negative', 0.25) }}

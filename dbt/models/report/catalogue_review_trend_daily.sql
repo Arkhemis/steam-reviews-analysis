@@ -8,8 +8,8 @@ SELECT
     sum(t.nb_positive_reviews) AS nb_positive_reviews,
     sum(t.nb_negative_reviews) AS nb_negative_reviews,
     round(
-        sum(t.nb_positive_reviews) / nullIf(sum(t.nb_reviews), 0),
+        sum(t.nb_positive_reviews) / sum(t.nb_reviews),
         4
     ) AS pct_positive_reviews
 FROM {{ ref('game_review_trend_daily') }} AS t
-GROUP BY t.review_date
+GROUP BY ALL
