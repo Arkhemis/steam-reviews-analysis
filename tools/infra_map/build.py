@@ -484,11 +484,7 @@ def website_consumers() -> list[dict]:
         if ".test." in path.name or path.name == "types.ts":
             continue
         tables = sorted(
-            set(
-                re.findall(
-                    r"\b((?:marts|intermediate|staging|raw)\.[a-z_]+)\b", read(path)
-                )
-            )
+            set(re.findall(r"\b((?:report|prep|clean|raw)\.[a-z_]+)\b", read(path)))
         )
         if tables:
             out.append(

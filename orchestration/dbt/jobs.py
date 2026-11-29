@@ -30,22 +30,22 @@ dbt_build_job = dg.define_asset_job(
     description="Matérialise tout le projet dbt (modèles + tests).",
 )
 
-dbt_staging_job = dg.define_asset_job(
-    name="dbt_staging",
-    selection=_layer_selection("staging"),
-    description="Matérialise la couche staging seule.",
+dbt_clean_job = dg.define_asset_job(
+    name="dbt_clean",
+    selection=_layer_selection("clean"),
+    description="Matérialise la couche clean seule.",
 )
 
-dbt_intermediate_job = dg.define_asset_job(
-    name="dbt_intermediate",
-    selection=_layer_selection("intermediate"),
-    description="Matérialise la couche intermediate seule.",
+dbt_prep_job = dg.define_asset_job(
+    name="dbt_prep",
+    selection=_layer_selection("prep"),
+    description="Matérialise la couche prep seule.",
 )
 
-dbt_marts_job = dg.define_asset_job(
-    name="dbt_marts",
-    selection=_layer_selection("marts"),
-    description="Matérialise la couche marts seule.",
+dbt_report_job = dg.define_asset_job(
+    name="dbt_report",
+    selection=_layer_selection("report"),
+    description="Matérialise la couche report seule.",
 )
 
 dbt_full_refresh_job = dg.define_asset_job(
@@ -63,8 +63,8 @@ dbt_full_refresh_job = dg.define_asset_job(
 
 __all__ = [
     "dbt_build_job",
+    "dbt_clean_job",
     "dbt_full_refresh_job",
-    "dbt_intermediate_job",
-    "dbt_marts_job",
-    "dbt_staging_job",
+    "dbt_prep_job",
+    "dbt_report_job",
 ]

@@ -1,11 +1,11 @@
 -- Deux threads : chaque bloc inséré porte les textes des reviews.
--- Fusion sur la clé de tri commune : ni table de hachage ni débordement de la staging.
+-- Fusion sur la clé de tri commune : ni table de hachage ni débordement de clean.
 {{ config(
     order_by='(app_id, rank_in_game)',
     query_settings={'max_threads': 2, 'join_algorithm': 'full_sorting_merge'},
 ) }}
 
--- Clés dans l'ordre du tri : sinon la staging est retriée en entier.
+-- Clés dans l'ordre du tri : sinon clean.steam_review est retriée en entier.
 SELECT
     t.rank_in_game,
     t.pick,

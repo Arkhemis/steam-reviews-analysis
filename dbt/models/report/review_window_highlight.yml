@@ -14,7 +14,7 @@ models:
       ne peut occuper qu'une place par podium : sa meilleure review est
       retenue d'abord, puis les jeux sont classés entre eux.
 
-      Sans ce modèle, le site devrait parcourir staging.steam_review — une
+      Sans ce modèle, le site devrait parcourir clean.steam_review — une
       table de plusieurs dizaines de Go, triée par jeu et non par date — à chaque
       expiration de cache. Le scan est fait ici une fois par nuit, restreint
       aux trente derniers jours.
@@ -117,7 +117,7 @@ models:
       - name: votes_funny
         description: >
           Nombre de votes "drôle" reçus par la review. Strictement positif sur
-          le podium funny : les valeurs négatives que staging hérite de la
+          le podium funny : les valeurs négatives que clean hérite de la
           sérialisation uint32 de l'API Steam en sont exclues.
 
       - name: weighted_vote_score

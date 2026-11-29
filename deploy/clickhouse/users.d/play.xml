@@ -23,9 +23,9 @@
             <quota>default</quota>
             <grants>
                 <query>GRANT SELECT ON raw.*</query>
-                <query>GRANT SELECT ON staging.*</query>
-                <query>GRANT SELECT ON intermediate.*</query>
-                <query>GRANT SELECT ON marts.*</query>
+                <query>GRANT SELECT ON clean.*</query>
+                <query>GRANT SELECT ON prep.*</query>
+                <query>GRANT SELECT ON report.*</query>
             </grants>
         </play>
     </users>

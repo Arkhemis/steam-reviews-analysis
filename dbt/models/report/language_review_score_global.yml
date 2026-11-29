@@ -4,7 +4,7 @@ models:
   - name: language_review_score_global
     description: >
       Rollup global du modèle intermédiaire language_review_score : une ligne
-      par langue déclarée, tous jeux confondus. Remplace l'ancien mart
+      par langue déclarée, tous jeux confondus. Remplace l'ancien modèle report
       language_review_score, qui agrégeait directement depuis steam_review.
     data_tests:
       - unique:

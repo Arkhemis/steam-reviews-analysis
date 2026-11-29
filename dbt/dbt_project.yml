@@ -19,9 +19,9 @@ models:
     +persist_docs:
       relation: true
       columns: true
-    staging:
-      +tags: [staging]
-    intermediate:
-      +tags: [intermediate]
-    marts:
-      +tags: [marts]
+    clean:
+      +tags: [clean]
+    prep:
+      +tags: [prep]
+    report:
+      +tags: [report]

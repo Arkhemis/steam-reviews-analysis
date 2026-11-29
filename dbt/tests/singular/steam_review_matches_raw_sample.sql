@@ -1,4 +1,4 @@
--- Sur 20 jeux tirés au sort, la staging garde la dernière version de chaque review de raw.
+-- Sur 20 jeux tirés au sort, clean garde la dernière version de chaque review de raw.
 -- depends_on: {{ ref('steam_review') }}, {{ source('raw', 'steam_reviews') }}, {{ source('raw', 'steam_review_counts') }}
 {{ config(
     tags=['weekly'],
@@ -56,12 +56,12 @@
     )
 
     SELECT
-        'absente de la staging' AS issue,
+        'absente de clean' AS issue,
         *
     FROM missing
     UNION ALL
     SELECT
-        'en trop dans la staging' AS issue,
+        'en trop dans clean' AS issue,
         *
     FROM unexpected
 

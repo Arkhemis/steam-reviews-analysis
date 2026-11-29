@@ -7,7 +7,7 @@ macros:
       Steam (« ♥♥♥♥ ») ou un gros mot écrit en clair dans sa langue.
 
       Une regex RE2 par langue, via multiIf : seule celle de la langue de la
-      review est évaluée. Appelée dans staging.steam_review, elle y est
+      review est évaluée. Appelée dans clean.steam_review, elle y est
       calculée une fois par review.
     arguments:
       - name: text_column

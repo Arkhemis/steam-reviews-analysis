@@ -14,8 +14,8 @@
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --panel-2: #f0f2f5; --border: #dde1e7;
   --text: #1b1f24; --muted: #5e6875; --accent: #4f43dd; --accent-soft: #e9e7fc;
-  --api: #d9480f; --ingest: #4f43dd; --raw: #2b8a3e; --staging: #1c7ed6;
-  --intermediate: #7048e8; --marts: #c2255c; --web: #0b7285; --infra: #495057;
+  --api: #d9480f; --ingest: #4f43dd; --raw: #2b8a3e; --clean: #1c7ed6;
+  --prep: #7048e8; --report: #c2255c; --web: #0b7285; --infra: #495057;
   --ci: #5c940d; --missing: #e03131; --edge: #9aa3ae; --hl: #f59f00;
   --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
 }
@@ -23,8 +23,8 @@
   :root:not([data-theme="light"]) {
     --bg: #0f1115; --panel: #171a21; --panel-2: #1f232c; --border: #2b303b;
     --text: #e6e9ee; --muted: #9aa3ae; --accent: #8f86ff; --accent-soft: #272446;
-    --api: #ff8a4c; --ingest: #8f86ff; --raw: #51cf66; --staging: #4dabf7;
-    --intermediate: #9775fa; --marts: #f06595; --web: #3bc9db; --infra: #adb5bd;
+    --api: #ff8a4c; --ingest: #8f86ff; --raw: #51cf66; --clean: #4dabf7;
+    --prep: #9775fa; --report: #f06595; --web: #3bc9db; --infra: #adb5bd;
     --ci: #94d82d; --missing: #ff6b6b; --edge: #5c6470; --hl: #ffd43b;
     --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.3);
   }
@@ -32,8 +32,8 @@
 :root[data-theme="dark"] {
   --bg: #0f1115; --panel: #171a21; --panel-2: #1f232c; --border: #2b303b;
   --text: #e6e9ee; --muted: #9aa3ae; --accent: #8f86ff; --accent-soft: #272446;
-  --api: #ff8a4c; --ingest: #8f86ff; --raw: #51cf66; --staging: #4dabf7;
-  --intermediate: #9775fa; --marts: #f06595; --web: #3bc9db; --infra: #adb5bd;
+  --api: #ff8a4c; --ingest: #8f86ff; --raw: #51cf66; --clean: #4dabf7;
+  --prep: #9775fa; --report: #f06595; --web: #3bc9db; --infra: #adb5bd;
   --ci: #94d82d; --missing: #ff6b6b; --edge: #5c6470; --hl: #ffd43b;
   --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.3);
 }
@@ -176,9 +176,9 @@ const KIND = {
   api:          { label: "API externe",         color: "--api",          shape: "hexagon" },
   ingest:       { label: "Asset Python",        color: "--ingest",       shape: "round-rectangle" },
   raw:          { label: "Table raw",           color: "--raw",          shape: "barrel" },
-  staging:      { label: "dbt staging",         color: "--staging",      shape: "round-rectangle" },
-  intermediate: { label: "dbt intermediate",    color: "--intermediate", shape: "round-rectangle" },
-  marts:        { label: "dbt marts",           color: "--marts",        shape: "round-rectangle" },
+  clean:        { label: "dbt clean",           color: "--clean",        shape: "round-rectangle" },
+  prep:         { label: "dbt prep",            color: "--prep",         shape: "round-rectangle" },
+  report:       { label: "dbt report",          color: "--report",       shape: "round-rectangle" },
   web:          { label: "Site (Next.js)",      color: "--web",          shape: "tag" },
   missing:      { label: "Hors de ce repo",   color: "--missing",      shape: "barrel" },
   service:      { label: "Conteneur",           color: "--infra",        shape: "round-rectangle" },
@@ -188,7 +188,7 @@ const KIND = {
   schedule:     { label: "Schedule",            color: "--ci",           shape: "ellipse" },
   sensor:       { label: "Sensor",              color: "--missing",      shape: "ellipse" },
   resource:     { label: "Resource",            color: "--infra",        shape: "cut-rectangle" },
-  group:        { label: "Groupe d'assets",     color: "--staging",      shape: "round-rectangle" },
+  group:        { label: "Groupe d'assets",     color: "--clean",        shape: "round-rectangle" },
   trigger:      { label: "Déclencheur",         color: "--ci",           shape: "ellipse" },
   cijob:        { label: "Job GitHub Actions",  color: "--ci",           shape: "round-rectangle" },
 };
@@ -196,7 +196,7 @@ const KIND = {
 // ---------------------------------------------------------------- vues
 // Chaque vue décrit des bandeaux (lanes), des cartes et des arêtes ; svgGraph fait le reste.
 // Arête : kind ∈ call | write | ref | read | net | dep | ci ; float = hors placement, visible au survol.
-function kindOfAsset(a) { return a.type === "python" ? "ingest" : (a.group || "staging"); }
+function kindOfAsset(a) { return a.type === "python" ? "ingest" : (a.group || "clean"); }
 function short(t) { return t.replace(/^table:/, ""); }
 const hostOf = url => (url.match(/\/\/([^/]+)/) || [])[1] || url;
 
@@ -205,15 +205,15 @@ function lineageSpec() {
     { id: "api", title: "APIs", sub: "HTTP", color: "--api" },
     { id: "ingest", title: "Ingestion", sub: "assets Dagster", color: "--ingest" },
     { id: "raw", title: "ClickHouse raw", sub: "tables sources", color: "--raw" },
-    { id: "staging", title: "Staging", sub: "dbt", color: "--staging" },
-    { id: "intermediate", title: "Intermediate", sub: "dbt", color: "--intermediate" },
-    { id: "marts", title: "Marts", sub: "dbt", color: "--marts" },
+    { id: "clean", title: "Clean", sub: "dbt", color: "--clean" },
+    { id: "prep", title: "Prep", sub: "dbt", color: "--prep" },
+    { id: "report", title: "Report", sub: "dbt", color: "--report" },
     { id: "web", title: "Site", sub: "Next.js", color: "--web" },
   ];
   const nodes = [], edges = [], seen = new Set();
   const add = n => { if (!seen.has(n.id)) { seen.add(n.id); nodes.push(n); } };
   const edge = (source, target, kind) => edges.push({ id: `${source}>${target}>${kind}`, source, target, kind });
-  const GL = { ingest: "Py", staging: "stg", intermediate: "int", marts: "mrt" };
+  const GL = { ingest: "Py", clean: "cln", prep: "prp", report: "rpt" };
 
   Object.values(D.apis).filter(a => a.methods.length).forEach(a => add({ id: a.id, lane: "api", title: a.label, sub: hostOf(a.url), glyph: "API", color: "--api", tint: true }));
   Object.values(D.tables).forEach(t => add({ id: t.id, lane: "raw", title: t.name.replace(/^raw\./, ""), sub: `${t.storage} · ${t.columns.length} colonnes`, glyph: "raw", color: "--raw" }));
@@ -296,17 +296,17 @@ function orchestrationSpec() {
     { id: "trig", title: "Déclencheurs", sub: "schedules", color: "--ci" },
     { id: "jobs", title: "Jobs", sub: "sélections d'assets", color: "--accent" },
     { id: "res", title: "Resources", sub: "injectées", color: "--infra" },
-    { id: "groups", title: "Groupes d'assets", sub: "Dagster", color: "--staging" },
+    { id: "groups", title: "Groupes d'assets", sub: "Dagster", color: "--clean" },
     { id: "alert", title: "Alerting", sub: "sensor", color: "--missing" },
   ];
   const groups = {};
   Object.values(D.assets).forEach(a => (groups[a.group] ||= []).push(a.id));
-  const groupColor = { ingest: "--ingest", load: "--ingest", staging: "--staging", intermediate: "--intermediate", marts: "--marts" };
+  const groupColor = { ingest: "--ingest", load: "--ingest", clean: "--clean", prep: "--prep", report: "--report" };
   const nodes = [
     ...D.schedules.map(s => ({ id: s.id, lane: "trig", title: s.name, sub: `${s.cron} · ${s.timezone} · ${s.default_status.toLowerCase()}`, glyph: "⏱", color: "--ci" })),
     ...D.jobs.map(j => ({ id: j.id, lane: "jobs", title: j.name, sub: `${j.assets.length} assets${D.schedules.some(s => s.job === j.id) ? "" : " · manuel"}`, glyph: "job", color: "--accent" })),
     ...D.resources.map(r => ({ id: r.id, lane: "res", title: r.name, sub: r.class.split(".").pop(), glyph: "res", color: "--infra" })),
-    ...Object.entries(groups).map(([g, ids]) => ({ id: `group:${g}`, lane: "groups", title: g, sub: `${ids.length} assets`, glyph: "grp", color: groupColor[g] || "--staging" })),
+    ...Object.entries(groups).map(([g, ids]) => ({ id: `group:${g}`, lane: "groups", title: g, sub: `${ids.length} assets`, glyph: "grp", color: groupColor[g] || "--clean" })),
     ...D.sensors.map(s => ({ id: s.id, lane: "alert", title: s.name, sub: s.default_status.toLowerCase(), glyph: "!", color: "--missing" })),
     { id: "api:discord", lane: "alert", title: "Discord", sub: "webhook", glyph: "API", color: "--api", tint: true },
   ];
@@ -825,9 +825,9 @@ const stats = () => {
 };
 function introLineage() {
   P().innerHTML = `<div class="intro"><h2>Lignage des données</h2><p class="muted">${stats()}</p>
-    <p>De haut en bas : les APIs appelées, les assets Python qui écrivent dans le schéma raw, les modèles dbt qui en dérivent, puis les fichiers du site qui lisent les marts.</p>
+    <p>De haut en bas : les APIs appelées, les assets Python qui écrivent dans le schéma raw, les modèles dbt qui en dérivent, puis les fichiers du site qui lisent la couche report.</p>
     <p>Cliquez un nœud pour voir sa logique (description, SQL ou Python, constantes, colonnes, tests) et surligner tout son amont et son aval. Le cadre « Périmètre d'un job » en bas à gauche surligne les assets de chaque job.</p>
-    <h3>Légende</h3>${legend([["api"], ["ingest"], ["raw"], ["staging"], ["intermediate"], ["marts"], ["web"], ["missing", "Table citée par le site, absente de ce repo"],
+    <h3>Légende</h3>${legend([["api"], ["ingest"], ["raw"], ["clean"], ["prep"], ["report"], ["web"], ["missing", "Table citée par le site, absente de ce repo"],
       ["line::--api", "Appel HTTP"], ["line::--raw", "Écriture"], ["line:dash", "Lecture (les lectures qui remontent n'apparaissent qu'au survol)"], ["line", "ref / source dbt"]])}</div>`;
   finish();
 }
