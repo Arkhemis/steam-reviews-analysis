@@ -27,7 +27,8 @@ SELECT
     -- RF03: the lambda's own variable can't be qualified.
     arrayMap(
         img -> replaceAll(img[1], '{STEAM_CLAN_IMAGE}', 'https://clan.cloudflare.steamstatic.com/images'),  -- noqa: RF03
-        extractAllGroups(e.announcement_text, '\\[img\\]([^\\[]+?)\\[/img\\]')
+        -- extractAllGroups doesn't take a Nullable: an empty body has no image
+        extractAllGroups(ifNull(e.announcement_text, ''), '\\[img\\]([^\\[]+?)\\[/img\\]')
     ) AS image_urls
 
 FROM {{ ref('steam_event') }} AS e

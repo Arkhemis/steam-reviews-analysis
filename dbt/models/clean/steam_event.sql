@@ -16,7 +16,8 @@ SELECT
     nullIf(JSONExtract(payload, 'build_branch', 'Nullable(String)'), '') AS build_branch,
 
     JSONExtract(payload, 'announcement_body', 'headline', 'Nullable(String)') AS headline,
-    JSONExtractString(payload, 'announcement_body', 'body') AS announcement_text,
+    -- Some announcements have an empty body
+    nullIf(JSONExtractString(payload, 'announcement_body', 'body'), '') AS announcement_text,
     JSONExtract(payload, 'announcement_body', 'tags', 'Array(String)') AS tags,
 
     -- CP02: sqlfluff doesn't take Steam's rtime32_start_time as snake case.

@@ -111,7 +111,13 @@ models:
 
       - name: language
         data_type: "LowCardinality(Nullable(String))"
-        description: Declared language of the review (Steam language code, e.g. french, english).
+        data_tests:
+          - not_null:
+              config:
+                where: "load_ts > now() - INTERVAL 3 DAY"
+        description: >
+          Declared language of the review (Steam language code, e.g. french,
+          english). Never NULL in practice; downstream models rely on it.
 
       - name: voted_up
         data_type: "Nullable(Bool)"

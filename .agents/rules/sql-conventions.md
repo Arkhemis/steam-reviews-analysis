@@ -81,6 +81,9 @@ ClickHouse identifiers and JSON keys are case-sensitive: write a source column o
 
 `any` and `anyLast` are forbidden when values can differ: the result must be identical on every run. For a whole row, `ORDER BY … LIMIT 1 BY key`.
 
+- Break ties with a stable key: `argMax(name, (updated_at, id))`, and the same key at the end of the `ORDER BY` before a `LIMIT 1 BY`.
+- `argMax` skips `NULL` values: to keep a latest value that is `NULL`, wrap it in a tuple, `argMax(tuple(name), updated_at).1`.
+
 ### S11 — Categorical labels in `UPPER_SNAKE_CASE`
 
 A label exposed as an enum (N20) is normalized in `clean`:
