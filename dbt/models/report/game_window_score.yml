@@ -29,20 +29,20 @@ models:
     columns:
       - name: window_name
         description: >
-          Window covered: week (7 days), previous_week (the 7 days before
-          week, D-13 to D-7), month (30 days), previous_month
-          (the 30 days before month, D-59 to D-30) or year_to_date
+          Window covered: WEEK (7 days), PREVIOUS_WEEK (the 7 days before
+          WEEK, D-13 to D-7), MONTH (30 days), PREVIOUS_MONTH
+          (the 30 days before MONTH, D-59 to D-30) or YEAR_TO_DATE
           (since January 1 of the latest ingested year).
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values:
-                  - week
-                  - previous_week
-                  - month
-                  - previous_month
-                  - year_to_date
+                  - WEEK
+                  - PREVIOUS_WEEK
+                  - MONTH
+                  - PREVIOUS_MONTH
+                  - YEAR_TO_DATE
 
       - name: app_id
         description: Steam application ID.
@@ -57,10 +57,10 @@ models:
       - name: ends_on
         description: >
           Last day included in the window, i.e. the latest date present
-          in game_review_trend_daily. Same for week, month and
-          year_to_date; the comparison windows end the day before the
-          first day of theirs — previous_week seven days earlier,
-          previous_month thirty.
+          in game_review_trend_daily. Same for WEEK, MONTH and
+          YEAR_TO_DATE; the comparison windows end the day before the
+          first day of theirs — PREVIOUS_WEEK seven days earlier,
+          PREVIOUS_MONTH thirty.
         data_tests:
           - not_null
 

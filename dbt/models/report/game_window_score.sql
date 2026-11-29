@@ -11,7 +11,7 @@ WITH bounds AS (
 windows AS (
 
     SELECT
-        'week' AS window_name,
+        'WEEK' AS window_name,
         latest - 6 AS starts_on,
         latest AS ends_on
     FROM bounds
@@ -19,7 +19,7 @@ windows AS (
     UNION ALL
 
     SELECT
-        'previous_week' AS window_name,
+        'PREVIOUS_WEEK' AS window_name,
         latest - 13 AS starts_on,
         latest - 7 AS ends_on
     FROM bounds
@@ -27,7 +27,7 @@ windows AS (
     UNION ALL
 
     SELECT
-        'month' AS window_name,
+        'MONTH' AS window_name,
         latest - 29 AS starts_on,
         latest AS ends_on
     FROM bounds
@@ -35,7 +35,7 @@ windows AS (
     UNION ALL
 
     SELECT
-        'previous_month' AS window_name,
+        'PREVIOUS_MONTH' AS window_name,
         latest - 59 AS starts_on,
         latest - 30 AS ends_on
     FROM bounds
@@ -43,7 +43,7 @@ windows AS (
     UNION ALL
 
     SELECT
-        'year_to_date' AS window_name,
+        'YEAR_TO_DATE' AS window_name,
         toStartOfYear(latest) AS starts_on,
         latest AS ends_on
     FROM bounds

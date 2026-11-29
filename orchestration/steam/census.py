@@ -24,17 +24,19 @@ CENSUS_HOT_TOTAL_REVIEWS = 1000
 # Fixed day per game (app_id % 7) to spread the long tail over the week.
 # A delisted game is only probed on its day, to spot it going back on sale.
 DUE_APP_IDS_SQL = """
-SELECT app_id
-FROM (
+WITH igdb AS (
     SELECT steam_app_id AS app_id, min(first_release_date) AS first_release_date
     FROM igdb_games
     GROUP BY steam_app_id
-) AS igdb
-LEFT JOIN (
+),
+counts AS (
     SELECT app_id, 1 AS known, last_backfill_at, total_reviews,
            prev_total_reviews, checked_at, is_delisted
     FROM steam_review_counts
-) AS counts USING (app_id)
+)
+SELECT app_id
+FROM igdb
+LEFT JOIN counts USING (app_id)
 WHERE counts.known IS NULL
    OR app_id % 7 = toDayOfWeek(now()) % 7
    -- Safety net in case a night was skipped.

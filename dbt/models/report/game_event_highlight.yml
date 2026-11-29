@@ -4,7 +4,7 @@ models:
   - name: game_event_highlight
     description: >
       A game's notable announcements, ready to annotate the review curve:
-      one row per (app_id, gid), reduced to news and update events.
+      one row per (app_id, gid), reduced to NEWS and UPDATE events.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -33,8 +33,8 @@ models:
       - name: event_category
         description: >
           Announcement family, restricted here to the only two that explain a
-          score movement: update (the patch) and news. The other
-          steam_event_categorized categories (promotion, stream, contest…)
+          score movement: UPDATE (the patch) and NEWS. The other
+          steam_event_categorized categories (PROMOTION, STREAM, CONTEST…)
           are dropped: they announce a commercial event, not a change to
           the game.
         data_tests:
@@ -42,8 +42,8 @@ models:
           - accepted_values:
               arguments:
                 values:
-                  - news
-                  - update
+                  - NEWS
+                  - UPDATE
 
       - name: headline
         description: Announcement title, shown as is in the tooltip.

@@ -1,28 +1,21 @@
 {{ config(order_by='(window_name, category, language, rank)') }}
 
 -- Anchored on the latest ingested date, like game_window_score.
-WITH bounds AS (
-
-    SELECT max(review_date) AS latest
-    FROM {{ ref('game_review_trend_daily') }}
-
-),
+WITH (SELECT max(review_date) FROM {{ ref('game_review_trend_daily') }}) AS latest,
 
 windows AS (
 
     SELECT
-        'week' AS window_name,
+        'WEEK' AS window_name,
         latest - 6 AS starts_on,
         latest AS ends_on
-    FROM bounds
 
     UNION ALL
 
     SELECT
-        'month' AS window_name,
+        'MONTH' AS window_name,
         latest - 29 AS starts_on,
         latest AS ends_on
-    FROM bounds
 
 ),
 
@@ -36,10 +29,11 @@ recent_reviews AS (
         votes_up,
         votes_funny,
         weighted_vote_score,
-        created_at
+        created_at,
+        arrayJoin(['FUNNY', 'HELPFUL']) AS category
     FROM {{ ref('steam_review') }}
     WHERE
-        created_at >= (SELECT b.latest - 29 FROM bounds AS b)
+        created_at >= latest - 29
         AND review_text_length > {{ var('min_review_length', 20) }}
         AND NOT is_generic
         AND language IS NOT NULL
@@ -60,23 +54,18 @@ candidates AS (
         r.votes_up AS votes_up,
 
         if(
-            r.category = 'funny',
+            r.category = 'FUNNY',
             toDecimal128(r.votes_funny, 20),
             r.weighted_vote_score
         ) AS primary_score
 
-    FROM (
-        SELECT
-            *,
-            arrayJoin(['funny', 'helpful']) AS category
-        FROM recent_reviews
-    ) AS r
+    FROM recent_reviews AS r
     CROSS JOIN windows AS w
     WHERE
         toDate(r.created_at) BETWEEN w.starts_on AND w.ends_on
         AND (
-            (r.category = 'funny' AND r.votes_funny > 0)
-            OR (r.category = 'helpful' AND r.votes_up > 0)
+            (r.category = 'FUNNY' AND r.votes_funny > 0)
+            OR (r.category = 'HELPFUL' AND r.votes_up > 0)
         )
 
 ),
@@ -92,22 +81,12 @@ best_per_game AS (
         recommendation_id,
         votes_up,
         primary_score
-    FROM (
-        SELECT
-            window_name,
-            category,
-            language,
-            app_id,
-            recommendation_id,
-            votes_up,
-            primary_score,
-            row_number() OVER (
-                PARTITION BY window_name, category, language, app_id
-                ORDER BY primary_score DESC, votes_up DESC, recommendation_id ASC
-            ) AS rank_in_game
-        FROM candidates
-    ) AS ranked_in_game
-    WHERE rank_in_game = 1
+    FROM candidates
+    QUALIFY
+        row_number() OVER (
+            PARTITION BY window_name, category, language, app_id
+            ORDER BY primary_score DESC, votes_up DESC, recommendation_id ASC
+        ) = 1
 
 ),
 
@@ -119,21 +98,21 @@ ranked AS (
         language,
         app_id,
         recommendation_id,
-        rank
-    FROM (
-        SELECT
-            window_name,
-            category,
-            language,
-            app_id,
-            recommendation_id,
-            row_number() OVER (
-                PARTITION BY window_name, category, language
-                ORDER BY primary_score DESC, votes_up DESC, recommendation_id ASC
-            ) AS rank
-        FROM best_per_game
-    ) AS ranked_games
-    WHERE rank <= {{ var('top_n_window_reviews', 5) }}
+        row_number() OVER (
+            PARTITION BY window_name, category, language
+            ORDER BY primary_score DESC, votes_up DESC, recommendation_id ASC
+        ) AS rank
+    FROM best_per_game
+    QUALIFY rank <= {{ var('top_n_window_reviews', 5) }}
+
+),
+
+winner_keys AS (
+
+    SELECT
+        app_id,
+        recommendation_id
+    FROM ranked
 
 ),
 
@@ -154,12 +133,7 @@ winners AS (
         created_at
     FROM {{ ref('steam_review') }}
     WHERE
-        (app_id, recommendation_id) IN (
-            SELECT
-                k.app_id,
-                k.recommendation_id
-            FROM ranked AS k
-        )
+        (app_id, recommendation_id) IN winner_keys
 
 )
 

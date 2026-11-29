@@ -40,20 +40,20 @@ models:
     columns:
       - name: window_name
         description: >
-          Window covered: week (7 days) or month (30 days), same bounds
+          Window covered: WEEK (7 days) or MONTH (30 days), same bounds
           as in game_window_score.
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values:
-                  - week
-                  - month
+                  - WEEK
+                  - MONTH
 
       - name: category
         description: >
-          Podium the review belongs to. funny ranks by "funny" votes
-          (votes_funny), then votes_up; helpful ranks by Steam's weighted
+          Podium the review belongs to. FUNNY ranks by "funny" votes
+          (votes_funny), then votes_up; HELPFUL ranks by Steam's weighted
           score (weighted_vote_score), then votes_up. The review ID breaks
           any remaining ties.
         data_tests:
@@ -61,8 +61,8 @@ models:
           - accepted_values:
               arguments:
                 values:
-                  - funny
-                  - helpful
+                  - FUNNY
+                  - HELPFUL
 
       - name: language
         description: Declared language of the review (Steam language code, e.g. french, english).

@@ -34,28 +34,28 @@ models:
       - name: event_category
         description: >
           Announcement family, grouping the 27 event_type codes based on a
-          survey of headlines in prod: news (53%), update (33%), promotion,
-          release, stream, cross_promo, in_game_event, contest, beta, expo.
-          cross_promo (event_type 34) is kept apart because it is cross-promotion
+          survey of headlines in prod: NEWS (53%), UPDATE (33%), PROMOTION,
+          RELEASE, STREAM, CROSS_PROMO, IN_GAME_EVENT, CONTEST, BETA, EXPO.
+          CROSS_PROMO (event_type 34) is kept apart because it is cross-promotion
           between games from the same publisher, unrelated to the host game.
-          other returns nothing today: it only exists for codes Steam
+          OTHER returns nothing today: it only exists for codes Steam
           will add.
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values:
-                  - news
-                  - update
-                  - promotion
-                  - in_game_event
-                  - stream
-                  - cross_promo
-                  - release
-                  - contest
-                  - beta
-                  - expo
-                  - other
+                  - NEWS
+                  - UPDATE
+                  - PROMOTION
+                  - IN_GAME_EVENT
+                  - STREAM
+                  - CROSS_PROMO
+                  - RELEASE
+                  - CONTEST
+                  - BETA
+                  - EXPO
+                  - OTHER
 
       - name: headline
         description: Announcement title.
