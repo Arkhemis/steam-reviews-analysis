@@ -5,7 +5,7 @@
 ) }}
 
 -- En table à part : review_highlight joint ce top sans porter les textes dans les fenêtres.
--- Une seule lecture de la staging : ClickHouse recalcule une CTE à chaque référence.
+-- Une seule lecture de clean : ClickHouse recalcule une CTE à chaque référence.
 WITH dlc AS (
 
     SELECT steam_app_id

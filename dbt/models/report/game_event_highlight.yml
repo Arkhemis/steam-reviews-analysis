@@ -18,7 +18,7 @@ models:
           - not_null
 
       - name: gid
-        description: Identifiant Steam de l'événement, cf. staging.steam_event.
+        description: Identifiant Steam de l'événement, cf. clean.steam_event.
         data_tests:
           - not_null
 

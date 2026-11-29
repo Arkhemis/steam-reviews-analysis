@@ -1,4 +1,4 @@
-"""Modèle staging.steam_review rendu par Jinja, joué dans chDB (ClickHouse embarqué)."""
+"""Modèle clean.steam_review rendu par Jinja, joué dans chDB (ClickHouse embarqué)."""
 
 import json
 from datetime import UTC, datetime
@@ -18,11 +18,11 @@ ENV = Environment(undefined=StrictUndefined, extensions=["jinja2.ext.do"])
 def render_model(*, incremental: bool) -> tuple[str, dict]:
     config: dict = {}
     source = "".join((DBT / "macros" / m).read_text() for m in MACROS)
-    source += (DBT / "models" / "staging" / "steam_review.sql").read_text()
+    source += (DBT / "models" / "clean" / "steam_review.sql").read_text()
     sql = ENV.from_string(source).render(
         config=lambda **kwargs: config.update(kwargs) or "",
         source=lambda schema, table: f"{schema}.{table}",
-        this="staging.steam_review",
+        this="clean.steam_review",
         is_incremental=lambda: incremental,
     )
     return sql, config
@@ -33,7 +33,7 @@ def warehouse():
     sess = session.Session()
     for stmt in raw_ddl("raw"):
         sess.query(stmt)
-    sess.query("CREATE DATABASE staging")
+    sess.query("CREATE DATABASE clean")
     try:
         yield sess
     finally:
@@ -67,15 +67,15 @@ def build(warehouse, *, incremental: bool) -> None:
     sql, config = render_model(incremental=incremental)
     if not incremental:
         warehouse.query(
-            f"CREATE TABLE staging.steam_review ENGINE = {config['engine']} "
+            f"CREATE TABLE clean.steam_review ENGINE = {config['engine']} "
             f"ORDER BY {config['order_by']} EMPTY AS {sql}"
         )
-    warehouse.query(f"INSERT INTO staging.steam_review {sql} SETTINGS final = 0")
+    warehouse.query(f"INSERT INTO clean.steam_review {sql} SETTINGS final = 0")
 
 
 def reviews(warehouse, columns: str) -> list[dict]:
     result = warehouse.query(
-        f"SELECT {columns} FROM staging.steam_review FINAL "
+        f"SELECT {columns} FROM clean.steam_review FINAL "
         "ORDER BY app_id, recommendation_id",
         "JSONEachRow",
     )

@@ -486,7 +486,7 @@ def website_consumers() -> list[dict]:
         tables = sorted(
             set(
                 re.findall(
-                    r"\b((?:marts|intermediate|staging|raw)\.[a-z_]+)\b", read(path)
+                    r"\b((?:report|prep|clean|raw)\.[a-z_]+)\b", read(path)
                 )
             )
         )

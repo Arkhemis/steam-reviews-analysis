@@ -22,7 +22,7 @@ orchestration/      # Dagster code location
   dbt/              #   dbt assets (one @dbt_assets over the whole project) + per-layer jobs
   jobs.py           #   daily_pipeline, the cross-domain job
   schedules.py      #   its schedule (midnight Europe/Paris)
-dbt/                # dbt project: sources, staging, intermediate, marts, macros, analyses
+dbt/                # dbt project: sources, clean, prep, report, macros, analyses
 db/clickhouse/      # DDL of the raw database, run on ClickHouse's first startup
 deploy/clickhouse/  # ClickHouse server and user settings (memory caps, spill to disk)
 deploy/             # Dagster config (dagster.yaml, workspace.yaml), Caddyfile, VPS cloud-init
@@ -37,7 +37,7 @@ flowchart LR
     IGDB[IGDB API\ndata dumps] -->|igdb_games| RAW1[(raw.igdb_games)]
     RAW1 --> CONSOLE[playstation_store_ratings\nxbox_store_ratings]
     CONSOLE --> RAW5[(raw.playstation_store_ratings\nraw.xbox_store_ratings)]
-    RAW5 --> STG
+    RAW5 --> CLEAN
     RAW1 --> CENSUS[steam_review_counts\nGetAppReviews probe]
     CENSUS --> RAW2[(raw.steam_review_counts)]
     RAW2 --> BACKFILL[steam_reviews_backfill\ncursor pagination]
@@ -46,10 +46,10 @@ flowchart LR
     BACKFILL --> RAW3[(raw.steam_reviews)]
     INCR --> RAW3
     EVENTS --> RAW4[(raw.steam_events)]
-    RAW3 --> STG[dbt staging]
-    RAW4 --> STG
-    STG --> INT[dbt intermediate]
-    INT --> MART[dbt marts]
+    RAW3 --> CLEAN[dbt clean]
+    RAW4 --> CLEAN
+    CLEAN --> PREP[dbt prep]
+    PREP --> REPORT[dbt report]
 ```
 
 ### Ingestion (Dagster assets)
@@ -63,9 +63,9 @@ flowchart LR
 
 ### Transformation (dbt)
 
-- **staging** — `steam_review`, `steam_event`, `igdb_game`, `game_review_count`: flatten and type the raw JSON, and deduplicate reviews down to their latest version. `steam_review` is an append-only `ReplacingMergeTree` table: each night inserts the new versions, and merges keep the latest one — the raw review table alone is ~180 M rows.
-- **intermediate** — `steam_review_agg` (playtime medians, Steam Deck and refund shares), `playstation_game_rating` (per game, concepts weighted by their rating count, with the PlayStation platforms covered) and `xbox_game_rating` (per game, editions weighted by their rating count, with the Xbox and PC platforms covered), `language_review_score`, `steam_event_categorized`, and `review_lexeme_count` (the single NLP tokenization pass, tagged `nlp`).
-- **marts** — `game_stats`, `game_review_trend_daily`, its two rollups `catalogue_review_trend_daily` (one row per day, all games) and `game_window_score` (one row per game and window: week, previous week, 30 days, year to date), which spare a consumer from re-aggregating a year of `(game, day)`, `review_highlight` (per game, side and language: the 30 most helpful reviews, plus up to 10 crude and 10 funny ones for the duel), `review_window_highlight` (the five funniest and five most helpful recent reviews per window and language, one per game), `game_event_highlight`, `language_review_score_global`, and `game_distinctive_term` (log-odds with an informative Dirichlet prior, Monroe et al. 2008 — the vocabulary that sets a game apart from the corpus, positive and negative reviews separately; tagged `nlp`).
+- **clean** — `steam_review`, `steam_event`, `igdb_game`, `game_review_count`: flatten and type the raw JSON, and deduplicate reviews down to their latest version. `steam_review` is an append-only `ReplacingMergeTree` table: each night inserts the new versions, and merges keep the latest one — the raw review table alone is ~180 M rows.
+- **prep** — `steam_review_agg` (playtime medians, Steam Deck and refund shares), `playstation_game_rating` (per game, concepts weighted by their rating count, with the PlayStation platforms covered) and `xbox_game_rating` (per game, editions weighted by their rating count, with the Xbox and PC platforms covered), `language_review_score`, `steam_event_categorized`, and `review_lexeme_count` (the single NLP tokenization pass, tagged `nlp`).
+- **report** — `game_stats`, `game_review_trend_daily`, its two rollups `catalogue_review_trend_daily` (one row per day, all games) and `game_window_score` (one row per game and window: week, previous week, 30 days, year to date), which spare a consumer from re-aggregating a year of `(game, day)`, `review_highlight` (per game, side and language: the 30 most helpful reviews, plus up to 10 crude and 10 funny ones for the duel), `review_window_highlight` (the five funniest and five most helpful recent reviews per window and language, one per game), `game_event_highlight`, `language_review_score_global`, and `game_distinctive_term` (log-odds with an informative Dirichlet prior, Monroe et al. 2008 — the vocabulary that sets a game apart from the corpus, positive and negative reviews separately; tagged `nlp`).
 
 ## Jobs and schedules
 
@@ -74,7 +74,7 @@ flowchart LR
 | `daily_pipeline` | every day at midnight, Europe/Paris (on by default) | everything except the `nlp` assets |
 | `igdb_ingest_job` | every day at 03:00 | `igdb_games` alone |
 | `steam_events_full_refresh` | manual | rescans the full announcement history |
-| `dbt_build` / `dbt_staging` / `dbt_intermediate` / `dbt_marts` | manual | `dbt build` on the whole project or one layer |
+| `dbt_build` / `dbt_clean` / `dbt_prep` / `dbt_report` | manual | `dbt build` on the whole project or one layer |
 | `dbt_full_refresh` | manual | whole dbt project, `--full-refresh` |
 
 The NLP models are excluded from the nightly run through their `nlp` tag: they cost hours for a result that does not need to be recomputed every night.
@@ -82,8 +82,8 @@ The NLP models are excluded from the nightly run through their `nlp` tag: they c
 ## Stack
 
 - **Dagster** for orchestration (assets, resources, jobs, schedules), with `DockerRunLauncher`: one container per run, built from the `user-code` image.
-- **dbt** for SQL transformations (staging → intermediate → marts), linted with SQLFluff.
-- **ClickHouse** as the warehouse (raw, staging, intermediate, marts): columnar storage keeps ~180 M full JSON payloads on a single VPS disk, and tables sorted by game serve the website's per-game reads in milliseconds. **PostgreSQL** only holds Dagster's instance storage.
+- **dbt** for SQL transformations (clean → prep → report), linted with SQLFluff.
+- **ClickHouse** as the warehouse (raw, clean, prep, report): columnar storage keeps ~180 M full JSON payloads on a single VPS disk, and tables sorted by game serve the website's per-game reads in milliseconds. **PostgreSQL** only holds Dagster's instance storage.
 - **Docker Compose** to run the whole stack (ClickHouse, Postgres for Dagster, user-code gRPC server, webserver, daemon), **Caddy** in front of the deployed webserver.
 - **uv** for Python dependency management, **ruff** + **pre-commit** for linting.
 
@@ -121,7 +121,7 @@ uv run python tools/infra_map/serve.py --open   # http://127.0.0.1:8765
 
 [![steam.reviews home page](docs/images/website-home.png)](https://steam.reviews)
 
-The marts built here power [steam.reviews](https://steam.reviews), a free, ad-free site about Steam reviews (~196 M reviews, ~138 k games as of November 28, 2026):
+The report tables built here power [steam.reviews](https://steam.reviews), a free, ad-free site about Steam reviews (~196 M reviews, ~138 k games as of November 28, 2026):
 
 - **Home**: the best games of the year and of the week, comebacks, freefalls, the funniest and most helpful recent reviews, and the daily review volume of the whole catalogue.
 - **Game pages** (`/games/<app id>`): Steam score overall and per window (week, 30 days, year to date), daily review trend, median playtime, review highlights, score by language, store announcements, PS Store and Microsoft Store ratings, and similar games.
@@ -136,8 +136,8 @@ The marts built here power [steam.reviews](https://steam.reviews), a free, ad-fr
 - [x] Steam census (summaries) with per-game refresh frequency
 - [x] Full review backfill + nightly incremental sync
 - [x] Steam store announcements ingestion
-- [x] dbt staging (cleaned, typed, deduplicated reviews) with source tests
-- [x] dbt intermediate + marts (game stats, review trends, highlights, language scores, event highlights)
+- [x] dbt clean (cleaned, typed, deduplicated reviews) with source tests
+- [x] dbt prep + report (game stats, review trends, highlights, language scores, event highlights)
 - [x] NLP: tokenization and distinctive terms per game (log-odds, powers the word clouds of steam-reviews-website)
 - [x] Daily schedule of the full pipeline
 - [x] CI (ruff, sqlfluff, `dg check defs`) and CD (deploy to the VPS on green `main`)

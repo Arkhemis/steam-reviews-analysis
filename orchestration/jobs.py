@@ -11,7 +11,7 @@ daily_pipeline_job = define_asset_job(
     selection=AssetSelection.all() - nlp_assets,
     description=(
         "Chaîne complète : IGDB -> recensement Steam -> backfill -> incrémental "
-        "-> projet dbt (staging, intermediate, marts), hors modèles NLP."
+        "-> projet dbt (clean, prep, report), hors modèles NLP."
     ),
 )
 
