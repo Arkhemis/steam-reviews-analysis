@@ -20,7 +20,7 @@ WITH eligible_events AS (
         ) AS pct_negative
 
     FROM {{ ref('steam_event_categorized') }}
-    WHERE event_category IN ('news', 'update')
+    WHERE event_category IN ('NEWS', 'UPDATE')
 
 ),
 
@@ -76,17 +76,12 @@ most_discussed AS (
     SELECT
         app_id,
         gid
-    FROM (
-        SELECT
-            app_id,
-            gid,
-            row_number() OVER (
-                PARTITION BY app_id, toYear(started_on)
-                ORDER BY total_votes DESC, comment_count DESC, gid ASC
-            ) AS rk
-        FROM eligible_events
-    ) AS ranked
-    WHERE rk <= {{ var('top_n_events_per_year', 3) }}
+    FROM eligible_events
+    QUALIFY
+        row_number() OVER (
+            PARTITION BY app_id, toYear(started_on)
+            ORDER BY total_votes DESC, comment_count DESC, gid ASC
+        ) <= {{ var('top_n_events_per_year', 3) }}
 
 ),
 
@@ -95,21 +90,15 @@ controversial AS (
     SELECT
         app_id,
         gid
-    FROM (
-        SELECT
-            app_id,
-            gid,
-            row_number() OVER (
-                PARTITION BY app_id, toStartOfMonth(started_on)
-                ORDER BY votes_down DESC, gid ASC
-            ) AS rk
-        FROM eligible_events
-        WHERE
-            pct_negative > {{ var('controversy_pct_negative', 0.25) }}
-
-            AND total_votes >= {{ var('controversy_min_votes', 100) }}
-    ) AS ranked
-    WHERE rk <= {{ var('top_n_controversial_per_month', 1) }}
+    FROM eligible_events
+    WHERE
+        pct_negative > {{ var('controversy_pct_negative', 0.25) }}
+        AND total_votes >= {{ var('controversy_min_votes', 100) }}
+    QUALIFY
+        row_number() OVER (
+            PARTITION BY app_id, toStartOfMonth(started_on)
+            ORDER BY votes_down DESC, gid ASC
+        ) <= {{ var('top_n_controversial_per_month', 1) }}
 
 ),
 
@@ -117,27 +106,22 @@ controversial AS (
 shock_rescue AS (
 
     SELECT
-        app_id,
-        gid
-    FROM (
-        SELECT
-            e.app_id AS app_id,
-            e.gid AS gid,
-            row_number() OVER (
-                PARTITION BY e.app_id, toStartOfMonth(e.started_on)
-                ORDER BY
-                    CASE WHEN s.delta < 0 THEN e.pct_negative ELSE -e.pct_negative END DESC,
-                    e.total_votes DESC,
-                    e.gid ASC
-            ) AS rk
-        FROM eligible_events AS e
-        INNER JOIN shock_months AS s
-            ON
-                e.app_id = s.app_id
-                AND toStartOfMonth(e.started_on) = s.period_month
-        WHERE e.total_votes >= {{ var('controversy_min_votes', 100) }}
-    ) AS ranked
-    WHERE rk <= 1
+        e.app_id AS app_id,
+        e.gid AS gid
+    FROM eligible_events AS e
+    INNER JOIN shock_months AS s
+        ON
+            e.app_id = s.app_id
+            AND toStartOfMonth(e.started_on) = s.period_month
+    WHERE e.total_votes >= {{ var('controversy_min_votes', 100) }}
+    QUALIFY
+        row_number() OVER (
+            PARTITION BY e.app_id, toStartOfMonth(e.started_on)
+            ORDER BY
+                CASE WHEN s.delta < 0 THEN e.pct_negative ELSE -e.pct_negative END DESC,
+                e.total_votes DESC,
+                e.gid ASC
+        ) = 1
 
 ),
 

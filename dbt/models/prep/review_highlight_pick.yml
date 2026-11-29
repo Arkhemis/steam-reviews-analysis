@@ -36,8 +36,8 @@ models:
           including crude or funny reviews added after the top.
 
       - name: pick
-        description: Reason for the selection (useful, crude or funny).
+        description: Reason for the selection (USEFUL, CRUDE or FUNNY).
         data_tests:
           - accepted_values:
               arguments:
-                values: ['useful', 'crude', 'funny']
+                values: ['USEFUL', 'CRUDE', 'FUNNY']

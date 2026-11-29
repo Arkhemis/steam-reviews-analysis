@@ -10,7 +10,7 @@ WITH dlc AS (
 
     SELECT steam_app_id
     FROM {{ ref('game_detail') }}
-    WHERE app_type = 'dlc'
+    WHERE app_type = 'DLC'
 
 ),
 
@@ -33,7 +33,7 @@ eligible_reviews AS (
             -- Steam doesn't count playtime for a DLC: it comes in as NULL.
             OR (
                 author_playtime_at_review_minutes IS NULL
-                AND app_id IN (SELECT dlc.steam_app_id FROM dlc)
+                AND app_id IN dlc
             )
         )
         AND review_text_length > {{ var('min_review_length', 20) }}
@@ -108,9 +108,9 @@ SELECT
     updated_at,
     rank_in_game,
     multiIf(
-        rank_in_game <= {{ var('top_n_reviews', 30) }}, 'useful',
-        is_crude, 'crude',
-        'funny'
+        rank_in_game <= {{ var('top_n_reviews', 30) }}, 'USEFUL',
+        is_crude, 'CRUDE',
+        'FUNNY'
     ) AS pick
 FROM funny
 WHERE rank_in_game <= {{ var('top_n_reviews', 30) }} OR is_crude OR is_funny

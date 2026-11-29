@@ -27,9 +27,12 @@ MIN_TOTAL_REVIEWS = 100
 NO_ANNOUNCEMENT_HUB = 42
 
 SELECT_APPS_SQL = """
+WITH apps_with_events AS (
+    SELECT DISTINCT app_id FROM steam_events
+)
 SELECT
     app_id,
-    app_id IN (SELECT DISTINCT app_id FROM steam_events) AS has_events
+    app_id IN apps_with_events AS has_events
 FROM steam_review_counts
 WHERE total_reviews >= {min_total_reviews:Int64}
 ORDER BY total_reviews DESC

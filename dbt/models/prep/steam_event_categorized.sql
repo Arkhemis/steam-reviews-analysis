@@ -6,17 +6,17 @@ SELECT
     e.gid,
     toDate(e.started_at) AS started_on,
     CASE
-        WHEN e.event_type IN (28, 1) THEN 'news'
-        WHEN e.event_type IN (12, 13, 14) THEN 'update'
-        WHEN e.event_type IN (20, 21, 35, 31) THEN 'promotion'
-        WHEN e.event_type IN (22, 23, 24, 30, 32) THEN 'in_game_event'
-        WHEN e.event_type IN (9, 11, 18, 19) THEN 'stream'
-        WHEN e.event_type = 34 THEN 'cross_promo'
-        WHEN e.event_type IN (10, 15, 16) THEN 'release'
-        WHEN e.event_type IN (17, 25, 26) THEN 'contest'
-        WHEN e.event_type = 29 THEN 'beta'
-        WHEN e.event_type = 27 THEN 'expo'
-        ELSE 'other'
+        WHEN e.event_type IN (28, 1) THEN 'NEWS'
+        WHEN e.event_type IN (12, 13, 14) THEN 'UPDATE'
+        WHEN e.event_type IN (20, 21, 35, 31) THEN 'PROMOTION'
+        WHEN e.event_type IN (22, 23, 24, 30, 32) THEN 'IN_GAME_EVENT'
+        WHEN e.event_type IN (9, 11, 18, 19) THEN 'STREAM'
+        WHEN e.event_type = 34 THEN 'CROSS_PROMO'
+        WHEN e.event_type IN (10, 15, 16) THEN 'RELEASE'
+        WHEN e.event_type IN (17, 25, 26) THEN 'CONTEST'
+        WHEN e.event_type = 29 THEN 'BETA'
+        WHEN e.event_type = 27 THEN 'EXPO'
+        ELSE 'OTHER'
     END AS event_category,
     e.headline,
     e.announcement_text,

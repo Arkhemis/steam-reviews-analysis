@@ -1,16 +1,24 @@
 {{ config(order_by='steam_app_id') }}
 
+WITH raw_reviews AS (
+    SELECT
+        app_id,
+        payload,
+        JSONExtract(payload, 'type', 'Nullable(Int64)') AS type
+    FROM {{ source('raw', 'steam_game_details') }}
+)
+
 SELECT
     app_id AS steam_app_id,
     nullIf(JSONExtractString(payload, 'name'), '') AS game_name,
 
     multiIf(
-        type = 0, 'game',
-        type = 1, 'demo',
-        type = 2, 'mod',
-        type = 4, 'dlc',
-        type = 11, 'music',
-        'other'
+        type = 0, 'GAME',
+        type = 1, 'DEMO',
+        type = 2, 'MOD',
+        type = 4, 'DLC',
+        type = 11, 'MUSIC',
+        'OTHER'
     ) AS app_type,
     JSONExtract(payload, 'related_items', 'parent_appid', 'Nullable(UInt32)') AS parent_steam_app_id,
 
@@ -45,10 +53,4 @@ SELECT
     arrayMap(c -> JSONExtractString(c, 'name'), JSONExtractArrayRaw(payload, 'basic_info', 'publishers'))
         AS steam_publishers
 
-FROM (
-    SELECT
-        app_id,
-        payload,
-        JSONExtract(payload, 'type', 'Nullable(Int64)') AS type
-    FROM {{ source('raw', 'steam_game_details') }}
-)
+FROM raw_reviews

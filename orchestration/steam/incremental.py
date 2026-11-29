@@ -50,15 +50,16 @@ WHERE app_id = {app_id:UInt32}
 
 # No FINAL: duplicates awaiting merge don't change a uniqExact.
 STORED_COUNTS_SQL = """
+WITH stored AS (
+    SELECT app_id, uniqExact(recommendation_id) AS reviews_stored
+    FROM steam_reviews
+    GROUP BY app_id
+)
 SELECT c.app_id AS app_id,
        c.total_reviews_backfilled AS total_reviews_backfilled,
        ifNull(stored.reviews_stored, 0) AS reviews_stored
 FROM steam_review_counts AS c
-LEFT JOIN (
-    SELECT app_id, uniqExact(recommendation_id) AS reviews_stored
-    FROM steam_reviews
-    GROUP BY app_id
-) AS stored ON stored.app_id = c.app_id
+LEFT JOIN stored ON stored.app_id = c.app_id
 WHERE c.last_backfill_at IS NOT NULL
 SETTINGS final = 0, optimize_aggregation_in_order = 1, join_use_nulls = 1
 """

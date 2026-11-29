@@ -1,15 +1,6 @@
-{#- `source_relation`: table or parenthesized subquery. -#}
-{% macro steam_review_parse(source_relation) %}
-SELECT
-    *,
-
-    -- Computed here so the text isn't read again downstream.
-    toNullable(toUInt32(lengthUTF8(review_text))) AS review_text_length,
-    -- Checklist (✅ / ☐) or plain link.
-    toBool(ifNull(match(review_text, '[✅☐]|^\\s*(?:https?://|www\\.)\\S+\\s*$'), false)) AS is_generic,
-    toBool({{ has_profanity('review_text', 'language') }}) AS has_profanity
-
-FROM (
+{#- `where`: optional filter on the raw columns. -#}
+{% macro steam_review_parse(source_relation, where=none) %}
+WITH parsed AS (
 
     SELECT
         recommendation_id,
@@ -60,6 +51,20 @@ FROM (
         + toUInt32(toUnixTimestamp(loaded_at)) AS review_version
 
     FROM {{ source_relation }}
+    {%- if where %}
+    WHERE {{ where }}
+    {%- endif %}
 
 )
+
+SELECT
+    *,
+
+    -- Computed here so the text isn't read again downstream.
+    toNullable(toUInt32(lengthUTF8(review_text))) AS review_text_length,
+    -- Checklist (✅ / ☐) or plain link.
+    toBool(ifNull(match(review_text, '[✅☐]|^\\s*(?:https?://|www\\.)\\S+\\s*$'), false)) AS is_generic,
+    toBool({{ has_profanity('review_text', 'language') }}) AS has_profanity
+
+FROM parsed
 {% endmacro %}

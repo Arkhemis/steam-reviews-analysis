@@ -17,18 +17,18 @@ models:
 
       - name: app_type
         description: >
-          Steam app type (game, demo, mod, dlc, music), 'other' for the remaining
+          Steam app type (GAME, DEMO, MOD, DLC, MUSIC), OTHER for the remaining
           types (playtest, software, video…) and for removed apps.
         data_tests:
           - accepted_values:
               arguments:
                 values:
-                  - game
-                  - demo
-                  - mod
-                  - dlc
-                  - music
-                  - other
+                  - GAME
+                  - DEMO
+                  - MOD
+                  - DLC
+                  - MUSIC
+                  - OTHER
 
       - name: parent_steam_app_id
         description: >
