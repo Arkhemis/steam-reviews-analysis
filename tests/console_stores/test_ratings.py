@@ -1,4 +1,4 @@
-"""Lecture des notes du PS Store et du Microsoft Store, sans réseau."""
+"""Reading PS Store and Microsoft Store ratings, without network."""
 
 import json
 

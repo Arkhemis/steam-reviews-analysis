@@ -2,15 +2,15 @@
 dialect = clickhouse
 templater = dbt
 max_line_length = 140
-# ST06: pas de contrainte sur l'ordre des colonnes dans le SELECT.
-# RF04: des noms de colonnes sources (ex. `language`) sont des mots-clés SQL.
-# ST09: pas de contrainte sur l'ordre des tables dans les JOIN.
-# ST07: USING autorisé dans les JOIN.
-# CP03: les fonctions ClickHouse sont sensibles à la casse (toDateTime, countIf).
-# AL09: ClickHouse garde le préfixe des colonnes de USING (`t.app_id`) : l'alias explicite est requis.
-# CV02: ifNull est la forme idiomatique de ClickHouse.
+# ST06: no constraint on column order in the SELECT.
+# RF04: some source column names (e.g. `language`) are SQL keywords.
+# ST09: no constraint on table order in JOINs.
+# ST07: USING allowed in JOINs.
+# CP03: ClickHouse functions are case-sensitive (toDateTime, countIf).
+# AL09: ClickHouse keeps the prefix of USING columns (`t.app_id`): the explicit alias is required.
+# CV02: ifNull is the idiomatic ClickHouse form.
 exclude_rules = ST06, RF04, ST09, ST07, CP03, AL09, CV02
-# Les lambdas de english_lexemes dépassent la profondeur par défaut.
+# The english_lexemes lambdas exceed the default depth.
 max_parse_depth = 1024
 
 [sqlfluff:templater:dbt]

@@ -3,23 +3,23 @@ version: 2
 models:
   - name: game_window_score
     description: >
-      Score de chaque jeu sur les fenêtres glissantes que le site affiche :
-      la semaine, les trente jours, et l'année en cours, chacune doublée de la
-      période qui la précède immédiatement — previous_week, previous_month —
-      qui lui sert de point de comparaison. Une ligne par (fenêtre, jeu).
+      Each game's score over the rolling windows the website shows: the
+      week, the thirty days, and the current year, each paired with the
+      period right before it — previous_week, previous_month — which serves
+      as its comparison point. One row per (window, game).
 
-      Sans lui, chaque podium réagrège game_review_trend_daily à l'affichage —
-      près de 300 000 lignes de (jeu, jour) pour l'année en cours, à chaque
-      expiration de cache. Le classement, lui, ne bouge qu'au rythme du
-      pipeline : il a sa place ici, pas dans la requête du site.
+      Without it, each podium re-aggregates game_review_trend_daily on display —
+      nearly 300,000 (game, day) rows for the current year, on every cache
+      expiry. The ranking only moves at the pipeline's pace: it belongs
+      here, not in the website's query.
 
-      Aucun seuil de volume n'est appliqué : total_reviews est là pour que le
-      consommateur pose le sien, qui n'est pas le même sur sept jours que sur
-      une année.
+      No volume threshold is applied: total_reviews is there for the
+      consumer to set its own, which is not the same over seven days as over
+      a year.
 
-      Les bornes sont ancrées sur la dernière date ingérée, pas sur la date du
-      jour ; starts_on et ends_on les portent pour que le site puisse les
-      afficher plutôt que de les recalculer.
+      Bounds are anchored on the latest ingested date, not on today's date;
+      starts_on and ends_on carry them so the website can display them
+      rather than recompute them.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -29,10 +29,10 @@ models:
     columns:
       - name: window_name
         description: >
-          Fenêtre couverte : week (7 jours), previous_week (les 7 jours qui
-          précèdent week, de J-13 à J-7), month (30 jours), previous_month
-          (les 30 jours qui précèdent month, de J-59 à J-30) ou year_to_date
-          (depuis le 1er janvier de la dernière année ingérée).
+          Window covered: week (7 days), previous_week (the 7 days before
+          week, D-13 to D-7), month (30 days), previous_month
+          (the 30 days before month, D-59 to D-30) or year_to_date
+          (since January 1 of the latest ingested year).
         data_tests:
           - not_null
           - accepted_values:
@@ -45,37 +45,37 @@ models:
                   - year_to_date
 
       - name: app_id
-        description: Identifiant de l'application Steam.
+        description: Steam application ID.
         data_tests:
           - not_null
 
       - name: starts_on
-        description: Premier jour compris dans la fenêtre.
+        description: First day included in the window.
         data_tests:
           - not_null
 
       - name: ends_on
         description: >
-          Dernier jour compris dans la fenêtre, soit la dernière date présente
-          dans game_review_trend_daily. Identique sur week, month et
-          year_to_date ; les fenêtres de comparaison s'arrêtent la veille du
-          premier jour de la leur — previous_week sept jours plus tôt,
-          previous_month trente.
+          Last day included in the window, i.e. the latest date present
+          in game_review_trend_daily. Same for week, month and
+          year_to_date; the comparison windows end the day before the
+          first day of theirs — previous_week seven days earlier,
+          previous_month thirty.
         data_tests:
           - not_null
 
       - name: total_reviews
-        description: Reviews reçues par le jeu pendant la fenêtre.
+        description: Reviews received by the game during the window.
         data_tests:
           - not_null
 
       - name: total_positive
-        description: Parmi elles, celles marquées voted_up.
+        description: Among them, those marked voted_up.
         data_tests:
           - not_null
 
       - name: pct_positive
-        description: Part de total_positive sur total_reviews, entre 0 et 1.
+        description: Share of total_positive over total_reviews, between 0 and 1.
         data_tests:
           - not_null
           - dbt_utils.accepted_range:

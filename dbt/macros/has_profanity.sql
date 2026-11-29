@@ -151,7 +151,7 @@
             "vãi lồn", "đéo gì",
             "bê đê", "pê đê", "thằng mọi", "mọi rợ", "thiểu năng", "tàu khựa", "khựa", "mọi đen"]
     } -%}
-    {#- Mots anglais ordinaires dans une autre langue. -#}
+    {#- Ordinary English words in another language. -#}
     {%- set english_false_friends = {
         "german": ["dick", "ass", "hell"],
         "swedish": ["slut", "prick"],
@@ -161,7 +161,7 @@
         "dutch": ["douche"],
         "romanian": ["cum"]
     } -%}
-    {#- Les capitales perdent souvent leurs accents ; İ est replié avant lowerUTF8, qui en ferait « i » + point. -#}
+    {#- Capitals often lose their accents; İ is folded before lowerUTF8, which would turn it into "i" + dot. -#}
     {%- set latin_variants = ["aàáâãäå", "cç", "eéèêë", "iíìîïı", "nñ", "oóòôõö", "uúùûü", "yýÿ"] -%}
     {%- set fold = {} -%}
     {%- for variants in latin_variants -%}
@@ -169,7 +169,7 @@
     {%- endfor -%}
     {%- set folded_text = "translateUTF8(lowerUTF8(translateUTF8(" ~ text_column ~ ", 'İ', 'i')), '"
         ~ fold.keys() | join ~ "', '" ~ fold.values() | join ~ "')" -%}
-    {#- Listes de mots plutôt qu'une grande regex : deux fois plus rapide. -#}
+    {#- Word lists rather than one big regex: twice as fast. -#}
     {%- set text_words = "extractAll(" ~ folded_text ~ ", '[\\\\p{L}\\\\p{N}_]+')" -%}
     {%- set glued_languages = ["schinese", "tchinese", "japanese", "koreana", "thai"] -%}
     {%- set review_language = "if(" ~ language_column ~ " IN ('" ~ swears.keys() | join("', '")
@@ -193,7 +193,7 @@
                 {%- elif parts[-1] -%}{%- do parts.append("") -%}{%- endif -%}
             {%- endfor -%}
             {%- set base = parts | select | join(" ") -%}
-            {#- Le pluriel (e?s)? ne vaut que pour les mots de plus de 3 lettres. -#}
+            {#- The plural (e?s)? only applies to words longer than 3 letters. -#}
             {%- for form in ([base, base ~ "s", base ~ "es"] if word | length > 3 else [base]) -%}
                 {%- if " " in form -%}{%- do phrases.append(" " ~ form ~ " ") -%}
                 {%- elif not english -%}{%- do native_words.append((language, form)) -%}
@@ -206,7 +206,7 @@
                 {%- do false_friends.append((language, form)) -%}
             {%- endfor -%}
         {%- endfor -%}
-        {#- Préfiltre sur le texte, puis frontières de mot sur les seules lignes retenues. -#}
+        {#- Prefilter on the text, then word boundaries on the retained rows only. -#}
         {%- set checks = [] -%}
         {%- if phrases -%}
             {%- do checks.append("multiSearchAny(" ~ folded_text ~ ", ['" ~ phrase_filters | unique | join("', '")
@@ -232,7 +232,7 @@
                 ),
                 {{ text_words }}
             ),
-            {#- multiIf n'évalue que la branche de la langue ; un CASE les évaluerait toutes. #}
+            {#- multiIf only evaluates the language's branch; a CASE would evaluate them all. #}
             multiIf(
             {%- for language, check in phrase_checks.items() %}
                 {{ review_language }} = '{{ language }}', {{ check }},

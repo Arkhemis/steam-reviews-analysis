@@ -32,7 +32,7 @@ updates:
       time: "07:00"
       timezone: "Europe/Paris"
     ignore:
-      # Changer de version de Python est une migration (requires-python, lock, CI).
+      # Changing the Python version is a migration (requires-python, lock, CI).
       - dependency-name: "python"
 
   - package-ecosystem: "docker-compose"
@@ -43,9 +43,9 @@ updates:
       time: "07:00"
       timezone: "Europe/Paris"
     ignore:
-      # Une majeure de base de données impose une migration manuelle des volumes.
+      # A database major version requires a manual volume migration.
       - dependency-name: "postgres"
         update-types: ["version-update:semver-major"]
-      # ClickHouse sort une version par mois : on reste sur la LTS (patches) jusqu'au changement d'année.
+      # ClickHouse releases monthly: we stay on the LTS (patches) until the year changes.
       - dependency-name: "clickhouse/clickhouse-server"
         update-types: ["version-update:semver-minor"]

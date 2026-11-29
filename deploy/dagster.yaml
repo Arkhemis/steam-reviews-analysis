@@ -12,12 +12,12 @@ storage:
       port:
         env: POSTGRES_PORT
 
-# Un conteneur par run : un `compose up --build` ne tue plus les runs en vol.
+# One container per run: a `compose up --build` no longer kills in-flight runs.
 run_launcher:
   module: dagster_docker
   class: DockerRunLauncher
   config:
-    # definitions.py résout ces EnvVar au chargement du module.
+    # definitions.py resolves these EnvVars when the module loads.
     env_vars:
       - POSTGRES_HOST
       - POSTGRES_PORT
@@ -32,22 +32,22 @@ run_launcher:
       - IGDB_CLIENT_SECRET
     network: steam-reviews-analysis_default
     container_kwargs:
-      # Partagé avec le webserver, sinon les stdout/stderr des runs sont perdus.
+      # Shared with the webserver, otherwise run stdout/stderr is lost.
       volumes:
         - steam-reviews-analysis_dagster_compute_logs:/opt/dagster/dagster_home/compute_logs
       healthcheck:
         test: ["NONE"]
-      # Conservé pour run_monitoring, purgé après 14 jours par deploy/deploy.sh.
+      # Kept for run_monitoring, purged after 14 days by deploy/deploy.sh.
       auto_remove: false
 
-# Borne la concurrence pour le rate limit Steam.
+# Caps concurrency for the Steam rate limit.
 run_coordinator:
   module: dagster._core.run_coordinator
   class: QueuedRunCoordinator
   config:
     max_concurrent_runs: 4
 
-# Sans ça, un run au conteneur disparu reste STARTED et garde son slot.
+# Without this, a run whose container is gone stays STARTED and keeps its slot.
 run_monitoring:
   enabled: true
   max_resume_run_attempts: 0

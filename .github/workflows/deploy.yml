@@ -28,11 +28,11 @@ jobs:
   dbt-modified-models:
     name: Run modified dbt models
     needs: deploy
-    # Un workflow_dispatch n'a pas de commit de référence à comparer.
+    # A workflow_dispatch has no reference commit to compare against.
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
 
-    # `dbt parse` rend le profile sans ouvrir de connexion.
+    # `dbt parse` renders the profile without opening a connection.
     env:
       CLICKHOUSE_USER: ci
       CLICKHOUSE_PASSWORD: ci
@@ -51,7 +51,7 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen --no-dev
 
-      # Aval inclus, sauf les modèles nlp non modifiés, comme daily_pipeline.
+      # Downstream included, except unmodified nlp models, like daily_pipeline.
       - name: List modified models
         id: models
         env:
@@ -80,14 +80,14 @@ jobs:
           ssh -fN -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -i "$HOME/.ssh/deploy_key" \
             -L 3001:127.0.0.1:3001 deploy@167.235.145.180
 
-          # launchRun ne réessaie jamais : une 500 peut suivre un run déjà créé.
+          # launchRun never retries: a 500 can follow an already created run.
           gql() {
             curl -sS --fail -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:3001/graphql "$@"
           }
 
           keys=$(jq -R '{path: [.]}' "$RUNNER_TEMP/models.txt" | jq -sc .)
 
-          # Sans sélection explicite des checks, le run exclut les tests dbt.
+          # Without an explicit check selection, the run excludes dbt tests.
           checks=$(jq -n --argjson keys "$keys" '{
             query: "query ($keys: [AssetKeyInput!]) { assetNodes(assetKeys: $keys) { assetKey { path } assetChecksOrError { ... on AssetChecks { checks { name } } } } }",
             variables: {keys: $keys}
@@ -106,4 +106,4 @@ jobs:
           echo "$result" | jq .
 
           run_id=$(echo "$result" | jq -er '.data.launchRun | select(.__typename == "LaunchRunSuccess") | .run.runId')
-          echo "Run lancé : https://dagster.steam.reviews/runs/$run_id" >> "$GITHUB_STEP_SUMMARY"
+          echo "Run launched: https://dagster.steam.reviews/runs/$run_id" >> "$GITHUB_STEP_SUMMARY"

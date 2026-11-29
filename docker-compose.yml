@@ -1,4 +1,4 @@
-# Tous les services lisent le .env (cf. .env.example).
+# All services read the .env (see .env.example).
 
 x-dagster-env: &dagster-env
   DAGSTER_HOME: /opt/dagster/dagster_home
@@ -17,14 +17,14 @@ x-dagster-env: &dagster-env
   DISCORD_MENTION_USER_ID: ${DISCORD_MENTION_USER_ID:-}
   DAGSTER_BASE_URL: ${DAGSTER_BASE_URL:-}
 
-# Cité en dur dans deploy/dagster.yaml.
+# Hardcoded in deploy/dagster.yaml.
 networks:
   default:
     name: steam-reviews-analysis_default
 
 services:
   clickhouse:
-    # Version LTS figée : les réglages de config.d en dépendent.
+    # Pinned LTS version: the config.d settings depend on it.
     image: clickhouse/clickhouse-server:26.8.41.14
     restart: unless-stopped
     ulimits:
@@ -39,18 +39,18 @@ services:
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
     volumes:
       - chdata:/var/lib/clickhouse
-      # Un à un : l'image écrit ses propres fichiers dans users.d.
+      # One by one: the image writes its own files into users.d.
       - ./deploy/clickhouse/config.d/steam.xml:/etc/clickhouse-server/config.d/steam.xml:ro
       - ./deploy/clickhouse/users.d/steam.xml:/etc/clickhouse-server/users.d/steam.xml:ro
       - ./db/clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      # /ping ne demande pas d'identifiants.
+      # /ping requires no credentials.
       test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8123/ping"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  # Stockage d'instance de Dagster.
+  # Dagster instance storage.
   postgres:
     image: postgres:18.7
     restart: unless-stopped
@@ -61,7 +61,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
-      # Depuis la 18, PGDATA est /var/lib/postgresql/<majeure>/docker.
+      # Since 18, PGDATA is /var/lib/postgresql/<major>/docker.
       - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
@@ -69,7 +69,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # Pas de bind mount : les conteneurs de run exécuteraient un autre code.
+  # No bind mount: run containers would execute different code.
   user-code:
     build:
       context: .
@@ -104,7 +104,7 @@ services:
       - "127.0.0.1:3001:3000"
     environment:
       <<: *dagster-env
-    # Le HEALTHCHECK de l'image sonde le code server, absent ici.
+    # The image HEALTHCHECK probes the code server, absent here.
     healthcheck:
       disable: true
     volumes:
@@ -133,14 +133,14 @@ services:
     restart: unless-stopped
     environment:
       <<: *dagster-env
-    # Le HEALTHCHECK de l'image sonde le code server, absent ici.
+    # The image HEALTHCHECK probes the code server, absent here.
     healthcheck:
       disable: true
     volumes:
       - ./deploy/dagster.yaml:/opt/dagster/dagster_home/dagster.yaml:ro
       - ./deploy/workspace.yaml:/opt/dagster/dagster_home/workspace.yaml:ro
       - dagster_compute_logs:/opt/dagster/dagster_home/compute_logs
-      # DockerRunLauncher crée un conteneur par run via ce socket.
+      # DockerRunLauncher creates one container per run through this socket.
       - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
       postgres:
@@ -153,6 +153,6 @@ services:
 volumes:
   pgdata:
   chdata:
-  # Cité en dur par DockerRunLauncher.
+  # Hardcoded by DockerRunLauncher.
   dagster_compute_logs:
     name: steam-reviews-analysis_dagster_compute_logs

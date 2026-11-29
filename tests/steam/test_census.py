@@ -1,4 +1,4 @@
-"""Sonde GetAppReviews du recensement : sélection et écriture jouées sur un vrai ClickHouse."""
+"""GetAppReviews census probe: selection and writes run against a real ClickHouse."""
 
 from datetime import UTC, date, datetime, timedelta
 
@@ -11,7 +11,7 @@ from orchestration.steam.census import (
     write_census,
 )
 
-# Multiple de 7 : BASE_APP_ID + d tombe le jour d.
+# Multiple of 7: BASE_APP_ID + d falls on day d.
 BASE_APP_ID = 7 * 150_000_000
 
 
@@ -38,7 +38,7 @@ def census(clickhouse: ClickHouseResource) -> dict[int, dict]:
 
 
 def app_id_for_day(clickhouse: ClickHouseResource, *, today: bool) -> int:
-    """Un app_id dont le jour de sonde est (ou n'est pas) aujourd'hui."""
+    """An app_id whose probe day is (or isn't) today."""
     dow = clickhouse.query("SELECT toDayOfWeek(now()) % 7 AS dow")[0]["dow"]
     return BASE_APP_ID + (dow if today else (dow + 1) % 7)
 
@@ -125,7 +125,7 @@ def test_empty_probe_of_a_game_removed_from_store_is_delisted() -> None:
 
 
 def test_empty_probe_of_a_game_still_on_store_keeps_the_previous_census() -> None:
-    """Jeu bloqué dans le pays du VPS ou incident Steam : la page reste en 200."""
+    """Game blocked in the VPS's country or Steam incident: the page stays at 200."""
     steam = FakeSteam({}, removed_from_store=False)
 
     assert probe_or_delisted(steam, 10, delisted=set()) is None

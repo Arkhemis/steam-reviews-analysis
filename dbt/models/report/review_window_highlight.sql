@@ -1,6 +1,6 @@
 {{ config(order_by='(window_name, category, language, rank)') }}
 
--- Ancrées sur la dernière date ingérée, comme game_window_score.
+-- Anchored on the latest ingested date, like game_window_score.
 WITH bounds AS (
 
     SELECT max(review_date) AS latest
@@ -26,7 +26,7 @@ windows AS (
 
 ),
 
--- Une seule lecture pour les deux fenêtres ; le texte n'est lu que pour les lauréats.
+-- A single read for both windows; the text is only read for the winners.
 recent_reviews AS (
 
     SELECT
@@ -44,7 +44,7 @@ recent_reviews AS (
         AND NOT is_generic
         AND language IS NOT NULL
 
-        -- Écarte aussi les votes_funny négatifs (uint32 de l'API).
+        -- Also discards negative votes_funny (uint32 from the API).
         AND (votes_funny > 0 OR votes_up > 0)
 
 ),
@@ -81,7 +81,7 @@ candidates AS (
 
 ),
 
--- Une review par jeu, sinon un jeu très commenté prend tout le podium.
+-- One review per game, otherwise a heavily reviewed game takes the whole podium.
 best_per_game AS (
 
     SELECT
@@ -137,7 +137,7 @@ ranked AS (
 
 ),
 
--- IN sur la clé de tri : seules les granules des lauréats sont lues.
+-- IN on the sort key: only the winners' granules are read.
 winners AS (
 
     SELECT

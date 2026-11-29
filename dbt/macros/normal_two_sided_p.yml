@@ -3,9 +3,9 @@ version: 2
 macros:
   - name: normal_two_sided_p
     description: |
-      p-value bilatérale d'un score z, sous l'hypothèse normale :
-      erfc(|z| / √2), avec la fonction native de ClickHouse.
+      Two-sided p-value of a z-score, under the normal assumption:
+      erfc(|z| / √2), using ClickHouse's native function.
     arguments:
       - name: z
         type: numeric
-        description: Score z à convertir, de signe quelconque.
+        description: z-score to convert, of either sign.

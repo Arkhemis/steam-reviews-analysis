@@ -94,7 +94,7 @@ pre code.hljs { background: transparent; padding: 0; }
 .legend .dot { border-top-style: dotted; }
 .warn { color: var(--missing); }
 
-/* ---- lignage SVG ---- */
+/* ---- SVG lineage ---- */
 svg.graph { display: block; cursor: grab; user-select: none; font-family: Inter, system-ui, sans-serif; }
 svg.graph.panning { cursor: grabbing; }
 .band rect:first-child { fill: var(--c); fill-opacity: .045; stroke: var(--c); stroke-opacity: .16; }
@@ -193,9 +193,9 @@ const KIND = {
   cijob:        { label: "Job GitHub Actions",  color: "--ci",           shape: "round-rectangle" },
 };
 
-// ---------------------------------------------------------------- vues
-// Chaque vue décrit des bandeaux (lanes), des cartes et des arêtes ; svgGraph fait le reste.
-// Arête : kind ∈ call | write | ref | read | net | dep | ci ; float = hors placement, visible au survol.
+// ---------------------------------------------------------------- views
+// Each view describes lanes, cards and edges; svgGraph does the rest.
+// Edge: kind ∈ call | write | ref | read | net | dep | ci; float = outside layout, visible on hover.
 function kindOfAsset(a) { return a.type === "python" ? "ingest" : (a.group || "clean"); }
 function short(t) { return t.replace(/^table:/, ""); }
 const hostOf = url => (url.match(/\/\/([^/]+)/) || [])[1] || url;
@@ -362,7 +362,7 @@ const VIEWS = {
   cicd: { spec: cicdSpec, intro: introCicd },
 };
 
-// ---------------------------------------------------------------- rendu SVG
+// ---------------------------------------------------------------- SVG rendering
 let G = null;
 const NODE_H = 54, GUTTER = 176, SVGNS = "http://www.w3.org/2000/svg";
 const EDGE_KINDS = ["call", "write", "ref", "read", "net", "dep", "ci"];
@@ -417,7 +417,7 @@ async function svgGraph(host, { lanes, nodes, edges }) {
   nodes = nodes.map(n => ({ ...n }));
   const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
   const laneIdx = id => laneIds.indexOf(byId[id].lane);
-  // Une arête qui remonte (ou déclarée float) ne pèse pas sur le placement : courbe visible au survol.
+  // An upward edge (or one declared float) does not weigh on the layout: curve visible on hover.
   const forward = e => !e.float && (laneIdx(e.source) < laneIdx(e.target) || (laneIdx(e.source) === laneIdx(e.target) && e.kind !== "read"));
   const flow = edges.filter(forward), back = edges.filter(e => !forward(e));
 
@@ -529,7 +529,7 @@ async function svgGraph(host, { lanes, nodes, edges }) {
   const y0 = Math.min(...nodes.map(n => n.y)) - 30, y1 = Math.max(...nodes.map(n => n.y + NODE_H)) + 40;
   const fit = () => {
     const W = host.clientWidth, H = host.clientHeight, top = document.getElementById("toolbar").childElementCount ? 58 : 20;
-    // Tout tient si possible ; sinon on garde une échelle lisible (≥ 0,62) et la largeur se parcourt.
+    // Fit everything if possible; otherwise keep a readable scale (≥ 0.62) and scroll horizontally.
     const kh = Math.min((H - top - 20) / (y1 - y0), 1.1), kw = (W - 40) / width;
     k = kw >= kh ? kh : Math.max(kw, Math.min(kh, .62));
     tx = width * k < W ? (W - width * k) / 2 : 20;
@@ -644,7 +644,7 @@ function jobsBox() {
 
 function highlightJob(jobId) { G.mark(new Set(D.jobs.find(j => j.id === jobId).assets)); }
 
-// ---------------------------------------------------------------- panneau
+// ---------------------------------------------------------------- panel
 const P = () => document.getElementById("panel");
 function kindColor(id) {
   if (D.assets[id]) return css(KIND[kindOfAsset(D.assets[id])].color);
@@ -695,7 +695,7 @@ function finish() {
 }
 
 async function select(id, recentre) {
-  // Nœud d'une autre vue : bascule vers le lignage s'il y figure.
+  // Node from another view: switch to the lineage if it appears there.
   if (!G.has(id) && (D.assets[id] || D.tables[id] || id.startsWith("web:")) && view !== "lineage") { await render("lineage"); recentre = true; }
   if (G.has(id)) G.focus(id, recentre);
   const p = P();

@@ -4,10 +4,10 @@ SELECT
     app_id,
     gid,
 
-    -- announcement_body.gid est l'id du post, distinct du gid de l'événement
+    -- announcement_body.gid is the post id, distinct from the event gid
     JSONExtract(payload, 'announcement_body', 'gid', 'Nullable(String)') AS announcement_gid,
 
-    -- 28 = actu, 12/13/14 = mise à jour, 20/21/35 = promo, 11 = stream, 10 = sortie
+    -- 28 = news, 12/13/14 = update, 20/21/35 = promo, 11 = stream, 10 = release
     JSONExtract(payload, 'event_type', 'Nullable(Int32)') AS event_type,
     JSONExtract(payload, 'comment_type', 'Nullable(String)') AS comment_type,
 
@@ -23,7 +23,7 @@ SELECT
     toDateTime(JSONExtract(payload, 'announcement_body', 'updatetime', 'Nullable(Int64)'), 'UTC') AS updated_at,
     toDateTime(JSONExtract(payload, 'rtime32_last_modified', 'Nullable(Int64)'), 'UTC') AS last_modified_at,
 
-    -- Steam met 0 pour « absent ».
+    -- Steam uses 0 for "absent".
     toDateTime(nullIf(JSONExtract(payload, 'rtime32_end_time', 'Nullable(Int64)'), 0), 'UTC') AS ended_at,
     toDateTime(nullIf(JSONExtract(payload, 'rtime32_visibility_start', 'Nullable(Int64)'), 0), 'UTC')
         AS visible_from,

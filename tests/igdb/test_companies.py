@@ -1,4 +1,4 @@
-"""Sociétés IGDB : groupe de tête et pays."""
+"""IGDB companies: parent group and country."""
 
 from orchestration.igdb.assets import _country_alpha_2, _top_parent
 

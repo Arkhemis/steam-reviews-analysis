@@ -3,11 +3,11 @@ version: 2
 models:
   - name: steam_review
     description: >
-      Dernière version de chaque review Steam, nettoyée et typée depuis le payload
-      JSON de raw. Table ReplacingMergeTree(review_version), alimentée en append :
-      les versions dépassées disparaissent à la fusion, et final = 1 les masque
-      avant. Une correction de parse se fait par UPDATE, sans reconstruction.
-    # Table entière le dimanche seulement ; sinon les 3 derniers jours.
+      Latest version of each Steam review, cleaned and typed from the raw JSON
+      payload. ReplacingMergeTree(review_version) table, fed by appends:
+      superseded versions disappear on merge, and final = 1 hides them
+      before that. A parse fix is applied by UPDATE, without a rebuild.
+    # Whole table on Sundays only; otherwise the last 3 days.
     data_tests:
       - weekly_unique_combination_of_columns:
           arguments:
@@ -25,7 +25,7 @@ models:
           - not_null:
               config:
                 where: "loaded_at > now() - INTERVAL 3 DAY"
-        description: Identifiant Steam de la review (unique par jeu, pas globalement).
+        description: Steam review ID (unique per game, not globally).
 
       - name: app_id
         data_type: "UInt32"
@@ -33,63 +33,63 @@ models:
           - not_null:
               config:
                 where: "loaded_at > now() - INTERVAL 3 DAY"
-        description: Identifiant de l'application Steam concernée.
+        description: ID of the Steam application concerned.
 
       - name: author_steamid
         data_type: "Nullable(UInt64)"
-        description: Identifiant Steam (64 bits) de l'auteur de la review.
+        description: Steam ID (64-bit) of the review author.
 
       - name: author_personaname
         data_type: "Nullable(String)"
-        description: Pseudo affiché de l'auteur au moment de la review.
+        description: Author's display name at the time of the review.
 
       - name: author_profile_url
         data_type: "Nullable(String)"
-        description: URL du profil Steam de l'auteur.
+        description: URL of the author's Steam profile.
 
       - name: author_avatar
         data_type: "Nullable(String)"
-        description: URL de l'avatar de l'auteur.
+        description: URL of the author's avatar.
 
       - name: author_persona_status
         data_type: "Nullable(String)"
-        description: Statut de présence Steam de l'auteur (ex. en ligne, hors ligne).
+        description: Author's Steam presence status (e.g. online, offline).
 
       - name: author_num_games_owned
         data_type: "Nullable(Int32)"
-        description: Nombre de jeux possédés par l'auteur.
+        description: Number of games owned by the author.
 
       - name: author_num_reviews
         data_type: "Nullable(Int32)"
-        description: Nombre total de reviews écrites par l'auteur.
+        description: Total number of reviews written by the author.
 
       - name: author_playtime_forever_minutes
         data_type: "Nullable(Int32)"
-        description: Temps de jeu total de l'auteur sur ce jeu, en minutes.
+        description: Author's total playtime on this game, in minutes.
 
       - name: author_playtime_at_review_minutes
         data_type: "Nullable(Int32)"
-        description: Temps de jeu de l'auteur au moment de la review, en minutes.
+        description: Author's playtime at the time of the review, in minutes.
 
       - name: author_playtime_last_two_weeks_minutes
         data_type: "Nullable(Int32)"
-        description: Temps de jeu de l'auteur sur les deux dernières semaines, en minutes.
+        description: Author's playtime over the last two weeks, in minutes.
 
       - name: author_last_played_at
         data_type: "Nullable(DateTime('UTC'))"
-        description: Horodatage de la dernière session de jeu de l'auteur.
+        description: Timestamp of the author's last play session.
 
       - name: review_text
         data_type: "Nullable(String)"
         codec: ZSTD(3)
-        description: Texte libre de la review.
+        description: Free text of the review.
 
       - name: review_text_length
         data_type: "Nullable(UInt32)"
         description: >
-          Longueur de review_text en caractères (NULL si la review est sans
-          texte). Matérialisée pour que les modèles aval puissent filtrer sur
-          la taille sans relire toute la colonne review_text.
+          Length of review_text in characters (NULL if the review has no
+          text). Materialized so downstream models can filter on size
+          without rereading the whole review_text column.
 
       - name: is_generic
         data_type: "Bool"
@@ -98,8 +98,8 @@ models:
               config:
                 where: "loaded_at > now() - INTERVAL 3 DAY"
         description: >
-          Vrai si la review est mise en forme en checklist (✅ / ☐), un gabarit
-          récurrent qui produit peu de texte utile, ou se réduit à un lien.
+          True if the review is formatted as a checklist (✅ / ☐), a recurring
+          template that yields little useful text, or boils down to a link.
 
       - name: has_profanity
         data_type: "Bool"
@@ -108,13 +108,13 @@ models:
               config:
                 where: "loaded_at > now() - INTERVAL 3 DAY"
         description: >
-          Vrai si la review est grossière : une série de cœurs de Steam
-          (« ♥♥♥♥ ») ou un gros mot écrit en clair dans sa langue. Voir la
-          macro has_profanity.
+          True if the review is crude: a run of Steam hearts
+          ("♥♥♥♥") or a swear word spelled out in its language. See the
+          has_profanity macro.
 
       - name: language
         data_type: "LowCardinality(Nullable(String))"
-        description: Langue déclarée de la review (code langue Steam, ex. french, english).
+        description: Declared language of the review (Steam language code, e.g. french, english).
 
       - name: voted_up
         data_type: "Nullable(Bool)"
@@ -122,52 +122,52 @@ models:
           - not_null:
               config:
                 where: "loaded_at > now() - INTERVAL 3 DAY"
-        description: Vrai si la review est positive (recommandation), faux sinon.
+        description: True if the review is positive (recommended), false otherwise.
 
       - name: votes_up
         data_type: "Nullable(Int32)"
-        description: Nombre de votes "utile" reçus par la review.
+        description: Number of "helpful" votes received by the review.
 
       - name: votes_funny
         data_type: "Nullable(Int32)"
-        description: Nombre de votes "drôle" reçus par la review.
+        description: Number of "funny" votes received by the review.
 
       - name: weighted_vote_score
         data_type: "Nullable(Decimal(38, 20))"
-        description: Score de pertinence pondéré utilisé par Steam pour le tri des reviews.
+        description: Weighted relevance score used by Steam to sort reviews.
 
       - name: comment_count
         data_type: "Nullable(Int32)"
-        description: Nombre de commentaires sur la review.
+        description: Number of comments on the review.
 
       - name: steam_purchase
         data_type: "Nullable(Bool)"
-        description: Vrai si le jeu a été acheté sur Steam par l'auteur.
+        description: True if the author bought the game on Steam.
 
       - name: received_for_free
         data_type: "Nullable(Bool)"
-        description: Vrai si l'auteur a reçu le jeu gratuitement.
+        description: True if the author received the game for free.
 
       - name: written_during_early_access
         data_type: "Nullable(Bool)"
-        description: Vrai si la review a été écrite alors que le jeu était en accès anticipé.
+        description: True if the review was written while the game was in early access.
 
       - name: primarily_steam_deck
         data_type: "Nullable(Bool)"
-        description: Vrai si l'auteur joue principalement sur Steam Deck.
+        description: True if the author plays mainly on Steam Deck.
 
       - name: refunded
         data_type: "Nullable(Bool)"
-        description: Vrai si l'achat a été remboursé.
+        description: True if the purchase was refunded.
 
       - name: app_release_date
         data_type: "Nullable(DateTime64(3, 'UTC'))"
-        description: Date de sortie du jeu telle que renseignée dans le payload de la review.
+        description: Game release date as given in the review payload.
 
       - name: reactions
         data_type: "Nullable(String)"
         codec: ZSTD(3)
-        description: Réactions (emojis) laissées sur la review, au format JSON brut.
+        description: Reactions (emojis) left on the review, as raw JSON.
 
       - name: created_at
         data_type: "DateTime('UTC')"
@@ -175,7 +175,7 @@ models:
           - not_null:
               config:
                 where: "loaded_at > now() - INTERVAL 3 DAY"
-        description: Horodatage de création de la review.
+        description: Review creation timestamp.
 
       - name: updated_at
         data_type: "DateTime('UTC')"
@@ -183,17 +183,17 @@ models:
           - not_null:
               config:
                 where: "loaded_at > now() - INTERVAL 3 DAY"
-        description: Horodatage de dernière mise à jour de la review.
+        description: Review last update timestamp.
 
       - name: loaded_at
         data_type: "DateTime64(6, 'UTC')"
         description: >
-          Horodatage de chargement de la version dans raw ; sert à relire raw
-          depuis le dernier passage.
+          Timestamp the version was loaded into raw; used to reread raw
+          since the last run.
 
       - name: review_version
         data_type: "UInt64"
         description: >
-          Version retenue par ReplacingMergeTree : timestamp_updated dans les 32
-          bits hauts, secondes de loaded_at dans les 32 bits bas. La version la
-          plus récente gagne, puis, à version égale, la dernière capture.
+          Version kept by ReplacingMergeTree: timestamp_updated in the high 32
+          bits, loaded_at seconds in the low 32 bits. The most recent version
+          wins, then, for equal versions, the latest capture.

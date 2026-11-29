@@ -11,7 +11,7 @@ clean-targets: [target, logs]
 models:
   steam_reviews:
     +materialized: table
-    # Plusieurs clés de tri sont nullables (voted_up, language, steam_app_id…).
+    # Several sort keys are nullable (voted_up, language, steam_app_id…).
     +settings:
       allow_nullable_key: 1
     +meta:

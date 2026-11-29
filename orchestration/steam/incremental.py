@@ -25,11 +25,11 @@ from orchestration.steam.resources import SteamResource
 
 INCREMENTAL_WORKERS = 3
 
-# Reviews gardées en mémoire par jeu avant insertion.
+# Reviews kept in memory per game before insertion.
 FLUSH_REVIEWS = 5000
 PROGRESS_EVERY = 500
 
-# Checkpoint absent (jeu backfillé sans review) : 0 = pagination complète.
+# Missing checkpoint (game backfilled without reviews): 0 = full pagination.
 RELEVANT_APP_IDS = """
 SELECT app_id,
        total_reviews,
@@ -48,7 +48,7 @@ SET last_seen_timestamp_updated = greatest(
 WHERE app_id = {app_id:UInt32}
 """
 
-# Sans FINAL : les doublons en attente de fusion ne changent pas un uniqExact.
+# No FINAL: duplicates awaiting merge don't change a uniqExact.
 STORED_COUNTS_SQL = """
 SELECT c.app_id AS app_id,
        c.total_reviews_backfilled AS total_reviews_backfilled,
@@ -73,7 +73,7 @@ WHERE app_id IN {ids:Array(UInt32)}
 
 
 class AppSync(NamedTuple):
-    """Bilan de la synchronisation d'un jeu."""
+    """Sync summary for one game."""
 
     reviews_fetched: int
     versions_inserted: int
@@ -82,9 +82,9 @@ class AppSync(NamedTuple):
 
 @asset(
     group_name="load",
-    # Sinon backfill et incrémental paginent le même jeu en parallèle.
+    # Otherwise backfill and incremental paginate the same game in parallel.
     deps=["steam_review_counts", "steam_reviews_backfill"],
-    description="Incremental backfill des reviews Steam (payload complet) -> raw.steam_reviews.",
+    description="Incremental backfill of Steam reviews (full payload) -> raw.steam_reviews.",
 )
 def steam_reviews_incremental(
     context: AssetExecutionContext,
@@ -94,8 +94,8 @@ def steam_reviews_incremental(
     relevant_apps = clickhouse.query(RELEVANT_APP_IDS)
     total = len(relevant_apps)
     context.log.info(
-        f"Synchronisation incrémentale de {total} jeux Steam "
-        f"({INCREMENTAL_WORKERS} workers, envoi au serveur tous les "
+        f"Incremental sync of {total} Steam games "
+        f"({INCREMENTAL_WORKERS} workers, sent to the server every "
         f"{FLUSH_REVIEWS} reviews)"
     )
 
@@ -126,8 +126,8 @@ def steam_reviews_incremental(
             except Exception:
                 apps_failed += 1
                 context.log.exception(
-                    f"app_id={app_id}: échec de la synchronisation, "
-                    "checkpoint inchangé (repris au prochain run)"
+                    f"app_id={app_id}: sync failed, "
+                    "checkpoint unchanged (picked up on the next run)"
                 )
                 continue
 
@@ -140,24 +140,24 @@ def steam_reviews_incremental(
             apps_updated += 1
             if result.versions_inserted:
                 context.log.info(
-                    f"app_id={app_id}: {result.versions_inserted} versions insérées"
+                    f"app_id={app_id}: {result.versions_inserted} versions inserted"
                 )
             if processed % PROGRESS_EVERY == 0:
                 context.log.info(
-                    f"Synchronisé {processed}/{total} jeux "
-                    f"— {review_versions_inserted} versions insérées"
+                    f"Synced {processed}/{total} games "
+                    f"— {review_versions_inserted} versions inserted"
                 )
 
     apps_recounted = recount_backfilled(clickhouse)
     context.log.info(
-        f"total_reviews_backfilled recalculé depuis raw.steam_reviews "
-        f"({apps_recounted} jeux corrigés)"
+        f"total_reviews_backfilled recomputed from raw.steam_reviews "
+        f"({apps_recounted} games corrected)"
     )
 
     if apps_incomplete:
         context.log.warning(
-            f"{apps_incomplete} jeux laissés incomplets (checkpoint non rejoint) : "
-            "checkpoint inchangé, ils seront repris au prochain run."
+            f"{apps_incomplete} games left incomplete (checkpoint not reached): "
+            "checkpoint unchanged, they will be picked up on the next run."
         )
 
     return MaterializeResult(
@@ -173,7 +173,7 @@ def steam_reviews_incremental(
 
 
 class NewReviewPages:
-    """Pages postérieures au checkpoint, servies une à une (`filter=updated` : tri décroissant)."""
+    """Pages after the checkpoint, served one by one (`filter=updated`: descending order)."""
 
     def __init__(
         self,
@@ -203,7 +203,7 @@ class NewReviewPages:
         stop_retries = 0
 
         while True:
-            # Le total du jour, plus frais que celui en base, sert de preuve d'arrêt.
+            # Today's total, fresher than the one in the database, serves as stop proof.
             if cursor == "*" and self.summary is None and stop_retries == 0:
                 review_page, self.summary = fetch_first_page(self.steam, self.app_id)
                 if self.summary is not None:
@@ -218,10 +218,10 @@ class NewReviewPages:
             page: list[dict[str, Any]] = []
             passed_checkpoint = False
             for review in reviews:
-                # Égalités gardées : même seconde que le checkpoint, dédupliquées ensuite.
+                # Ties kept: same second as the checkpoint, deduplicated afterwards.
                 if review["timestamp_updated"] < self.last_seen_timestamp_updated:
                     logger.info(
-                        f"app_id={self.app_id}: pagination arrêtée au checkpoint "
+                        f"app_id={self.app_id}: pagination stopped at checkpoint "
                         f"timestamp_updated={self.last_seen_timestamp_updated}"
                     )
                     self.reached_checkpoint = True
@@ -231,17 +231,17 @@ class NewReviewPages:
                     self.reached_checkpoint = True
                 page.append(review)
 
-            # Une page rejouée ne compte qu'une fois.
+            # A replayed page only counts once.
             if reviews and cursor != self.counted_cursor:
                 self.fetched += len(reviews)
                 self.counted_cursor = cursor
 
             stalled = not reviews or not next_cursor or next_cursor == cursor
             give_up = stalled and stop_retries >= STOP_MAX_RETRIES
-            # Sans checkpoint, le total recensé fait preuve d'arrêt.
+            # Without a checkpoint, the census total serves as stop proof.
             if stalled and not self.has_checkpoint and self.census_total_reached():
                 self.reached_checkpoint = True
-            # Avec checkpoint, seul le total complet le prouve : toutes les reviews sont plus récentes.
+            # With a checkpoint, only the full total proves it: all reviews are more recent.
             if stalled and self.fetched >= (self.total_reviews or float("inf")):
                 self.reached_checkpoint = True
 
@@ -253,22 +253,22 @@ class NewReviewPages:
             if stalled:
                 if self.reached_checkpoint:
                     return
-                # Steam annonce souvent de fausses fins : on rejoue le même curseur.
+                # Steam often announces false ends: replay the same cursor.
                 if give_up:
                     if not self.has_checkpoint:
                         self.reached_checkpoint = True
                         return
                     logger.warning(
-                        f"app_id={self.app_id}: checkpoint non rejoint après "
-                        f"{STOP_MAX_RETRIES} relances du curseur"
+                        f"app_id={self.app_id}: checkpoint not reached after "
+                        f"{STOP_MAX_RETRIES} cursor retries"
                     )
                     return
                 stop_retries += 1
                 delay = STOP_BACKOFF_BASE_SECONDS * 2 ** (stop_retries - 1)
                 logger.warning(
-                    f"app_id={self.app_id}: fin prématurée avant le checkpoint ; "
-                    f"relance du même curseur {stop_retries}/{STOP_MAX_RETRIES} "
-                    f"dans {delay:.0f}s"
+                    f"app_id={self.app_id}: premature end before the checkpoint; "
+                    f"retrying the same cursor {stop_retries}/{STOP_MAX_RETRIES} "
+                    f"in {delay:.0f}s"
                 )
                 time.sleep(delay)
                 continue
@@ -280,7 +280,7 @@ class NewReviewPages:
 def iter_review_batches(
     pages: Iterable[list[dict[str, Any]]], size: int
 ) -> Iterator[list[dict[str, Any]]]:
-    """Regroupe les pages en lots d'au moins `size` reviews."""
+    """Groups pages into batches of at least `size` reviews."""
     batch: list[dict[str, Any]] = []
     for page in pages:
         batch.extend(page)
@@ -298,7 +298,7 @@ def sync_app_reviews(
     last_seen_timestamp_updated: int,
     total_reviews: int | None = None,
 ) -> AppSync:
-    """Le checkpoint n'avance qu'après les insertions ; raw déduplique ce qu'une relance réinsère."""
+    """The checkpoint only advances after the inserts; raw deduplicates what a retry re-inserts."""
     logger = get_dagster_logger()
     pages = NewReviewPages(steam, app_id, last_seen_timestamp_updated, total_reviews)
     fetched = 0
@@ -314,7 +314,7 @@ def sync_app_reviews(
         versions_inserted += insert_versions(clickhouse, app_id, batch)
 
     if not pages.reached_checkpoint:
-        logger.warning(f"app_id={app_id}: checkpoint non atteint")
+        logger.warning(f"app_id={app_id}: checkpoint not reached")
         return AppSync(fetched, 0, False)
 
     clickhouse.command(
@@ -327,11 +327,11 @@ def sync_app_reviews(
 def insert_versions(
     clickhouse: ClickHouseResource, app_id: int, reviews: list[dict[str, Any]]
 ) -> int:
-    """Sans lecture préalable : seule la seconde du checkpoint peut doublonner, et raw déduplique."""
+    """No prior read: only the checkpoint's second can produce duplicates, and raw deduplicates."""
     if not reviews:
         return 0
 
-    # Steam resert parfois une review d'une page à l'autre.
+    # Steam sometimes re-serves a review from one page to the next.
     versions = {
         (int(review["recommendationid"]), review["timestamp_updated"]): review
         for review in reviews
@@ -342,7 +342,7 @@ def insert_versions(
 
 
 def recount_backfilled(clickhouse: ClickHouseResource) -> int:
-    """Réaligne total_reviews_backfilled sur raw.steam_reviews ; renvoie le nombre de jeux corrigés."""
+    """Realigns total_reviews_backfilled with raw.steam_reviews; returns the number of games fixed."""
     drifted = [
         (row["app_id"], row["reviews_stored"])
         for row in clickhouse.query(STORED_COUNTS_SQL)

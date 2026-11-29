@@ -1,4 +1,4 @@
-"""Client HTTP des API Steam, un throttle par endpoint."""
+"""HTTP client for the Steam APIs, one throttle per endpoint."""
 
 import json
 import threading
@@ -11,7 +11,7 @@ import httpx
 from dagster import ConfigurableResource, InitResourceContext, get_dagster_logger
 from pydantic import PrivateAttr
 
-# Au-delà de ~250 ids, l'URL est trop longue (400).
+# Beyond ~250 ids, the URL is too long (400).
 STORE_ITEMS_URL = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
 STORE_HOME_URL = "https://store.steampowered.com/"
 
@@ -26,7 +26,7 @@ class _LaneState:
 
 
 class SteamApiError(Exception):
-    """Erreur permanente (4xx hors 429, ou `success` != 1), jamais retentée."""
+    """Permanent error (4xx other than 429, or `success` != 1), never retried."""
 
     def __init__(self, app_id: int, success: Any, err_msg: str) -> None:
         super().__init__(f"app_id={app_id}: success={success} ({err_msg})")
@@ -36,7 +36,7 @@ class SteamApiError(Exception):
 
     @classmethod
     def from_response(cls, app_id: int, resp: httpx.Response) -> "SteamApiError":
-        # `success` 42 : pas de hub d'annonces ; 8 : paramètres incomplets.
+        # `success` 42: no announcements hub; 8: incomplete parameters.
         try:
             body = resp.json()
         except ValueError:
@@ -52,7 +52,7 @@ class SteamResource(ConfigurableResource):
     min_interval_seconds: float = 0.1
     rate_limit_pause_seconds: float = 300.0
     items_min_interval_seconds: float = 1.3
-    # Le 429 de GetItems ne bloque pas l'IP.
+    # GetItems' 429 doesn't block the IP.
     items_rate_limit_pause_seconds: float = 5.0
     max_retries: int = 7
     backoff_base_seconds: float = 2.0
@@ -81,13 +81,13 @@ class SteamResource(ConfigurableResource):
             wait = start_at - now
             if wait > 0:
                 time.sleep(wait)
-            # Un 429 a pu tomber pendant l'attente.
+            # A 429 may have hit during the wait.
             with self._lock:
                 if time.monotonic() >= self._lanes[lane].paused_until:
                     return
 
     def _on_rate_limited(self, lane: Lane, app_id: int) -> None:
-        # Le 429 vaut pour toute l'IP : l'endpoint gèle pour tous les threads.
+        # The 429 applies to the whole IP: the endpoint freezes for all threads.
         pause = (
             self.items_rate_limit_pause_seconds
             if lane == "items"
@@ -96,13 +96,13 @@ class SteamResource(ConfigurableResource):
         with self._lock:
             state = self._lanes[lane]
             now = time.monotonic()
-            # Les requêtes en vol ne relancent pas la pause.
+            # In-flight requests don't restart the pause.
             if now < state.paused_until:
                 return
             state.paused_until = now + pause
             state.next_slot_ts = max(state.next_slot_ts, state.paused_until)
         get_dagster_logger().warning(
-            f"app_id={app_id}: 429 sur {lane}, pause de {pause:.0f}s"
+            f"app_id={app_id}: 429 on {lane}, pausing {pause:.0f}s"
         )
 
     def _get(
@@ -126,7 +126,7 @@ class SteamResource(ConfigurableResource):
                     )
                 if 400 <= resp.status_code < 500:
                     raise SteamApiError.from_response(app_id, resp)
-                # raise_for_status lève aussi sur un 3xx, que `read` interprète.
+                # raise_for_status also raises on a 3xx, which `read` interprets.
                 if not resp.is_redirect:
                     resp.raise_for_status()
                 return read(resp)
@@ -134,19 +134,19 @@ class SteamResource(ConfigurableResource):
                 attempt += 1
                 if attempt > self.max_retries:
                     logger.error(
-                        f"app_id={app_id}: abandon après {self.max_retries} retries ({exc})"
+                        f"app_id={app_id}: giving up after {self.max_retries} retries ({exc})"
                     )
                     raise
                 if (
                     isinstance(exc, httpx.HTTPStatusError)
                     and exc.response.status_code == 429
                 ):
-                    # Pas de sleep ici : le prochain créneau tombe après la pause.
+                    # No sleep here: the next slot falls after the pause.
                     self._on_rate_limited(lane, app_id)
                     continue
                 delay = self.backoff_base_seconds**attempt
                 logger.warning(
-                    f"app_id={app_id}: erreur ({exc}); retry {attempt}/{self.max_retries} dans {delay:.0f}s"
+                    f"app_id={app_id}: error ({exc}); retry {attempt}/{self.max_retries} in {delay:.0f}s"
                 )
                 time.sleep(delay)
 
@@ -163,9 +163,9 @@ class SteamResource(ConfigurableResource):
                 "appid": app_id,
                 "num_per_page": num_per_page,
                 "languages[0]": language,
-                "purchase_type": 1,  # toutes
+                "purchase_type": 1,  # all
                 "filter": 2,  # updated
-                "filter_offtopic_activity": False,  # inclut le review bombing
+                "filter_offtopic_activity": False,  # includes review bombing
                 "cursor": cursor,
             },
             app_id=app_id,
@@ -174,7 +174,7 @@ class SteamResource(ConfigurableResource):
         return data.get("response", {})
 
     def is_removed_from_store(self, app_id: int) -> bool:
-        """Fiche supprimée : la page redirige vers l'accueil (bloquée dans le pays, elle reste en 200)."""
+        """Page deleted: it redirects to the home page (blocked in the country, it stays at 200)."""
         return self._get(
             f"{STORE_HOME_URL}app/{app_id}/",
             {},
@@ -229,5 +229,5 @@ class SteamResource(ConfigurableResource):
         )
         items = data.get("response", {}).get("store_items")
         if items is None:
-            raise SteamApiError(app_ids[0], "HTTP 200", "réponse sans store_items")
+            raise SteamApiError(app_ids[0], "HTTP 200", "response without store_items")
         return items

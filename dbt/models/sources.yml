@@ -2,13 +2,13 @@ version: 2
 
 sources:
   - name: raw
-    description: Données brutes chargées par Dagster (IGDB + Steam), cf. db/clickhouse/init.sql.
+    description: Raw data loaded by Dagster (IGDB + Steam), see db/clickhouse/init.sql.
     schema: raw
     loader: dagster
 
     tables:
       - name: igdb_games
-        description: Jeux IGDB liés à Steam, une ligne par édition Steam, enrichis (noms alternatifs, type, statut, genres, thèmes, modes, moteurs, sociétés, cover).
+        description: IGDB games linked to Steam, one row per Steam edition, enriched (alternative names, type, status, genres, themes, modes, engines, companies, cover).
         data_tests:
           - dbt_utils.unique_combination_of_columns:
               arguments:
@@ -21,122 +21,122 @@ sources:
               asset_key: ['igdb_games']
         columns:
           - name: igdb_id
-            description: Identifiant IGDB du jeu.
+            description: IGDB game ID.
             data_tests:
               - not_null
           - name: steam_app_id
-            description: Identifiant d'une édition Steam du jeu.
+            description: ID of one of the game's Steam editions.
           - name: name
-            description: Nom du jeu.
+            description: Game name.
           - name: alternative_names
-            description: Autres noms du jeu (acronymes, titres traduits ou d'origine).
+            description: Other names of the game (acronyms, translated or original titles).
           - name: first_release_date
-            description: Date de première sortie du jeu.
+            description: Game's first release date.
           - name: game_type
-            description: Type IGDB (Main Game, DLC, Bundle, Remake, Port…).
+            description: IGDB type (Main Game, DLC, Bundle, Remake, Port…).
           - name: game_status
-            description: Statut IGDB (Released, Early Access, Offline, Cancelled…), NULL si non renseigné.
+            description: IGDB status (Released, Early Access, Offline, Cancelled…), NULL if not set.
           - name: genres
-            description: Genres du jeu (noms résolus).
+            description: Game genres (resolved names).
           - name: themes
-            description: Thèmes du jeu (Horror, Survival, Open world…).
+            description: Game themes (Horror, Survival, Open world…).
           - name: game_modes
-            description: Modes de jeu (Single player, Multiplayer, Co-operative…).
+            description: Game modes (Single player, Multiplayer, Co-operative…).
           - name: player_perspectives
             description: Perspectives (First person, Third person, Bird view…).
           - name: game_engines
-            description: Moteurs du jeu.
+            description: Game engines.
           - name: developers
-            description: Studios développeurs (noms résolus depuis involved_companies).
+            description: Developer studios (names resolved from involved_companies).
           - name: publishers
-            description: Éditeurs (noms résolus depuis involved_companies).
+            description: Publishers (names resolved from involved_companies).
           - name: porting_companies
-            description: Studios ayant porté le jeu.
+            description: Studios that ported the game.
           - name: supporting_companies
-            description: Studios en soutien du développement.
+            description: Studios supporting development.
           - name: developer_countries
-            description: Pays des studios développeurs (ISO 3166-1 alpha-2).
+            description: Countries of the developer studios (ISO 3166-1 alpha-2).
           - name: parent_companies
-            description: Groupe de tête des développeurs et éditeurs, quand ils en ont un.
+            description: Top-level group of the developers and publishers, when they have one.
           - name: cover_url
-            description: URL de la jaquette du jeu (t_cover_big).
+            description: URL of the game's cover art (t_cover_big).
           - name: loaded_at
-            description: Horodatage de chargement par Dagster.
+            description: Dagster load timestamp.
           - name: playstation_concept_ids
-            description: Concepts du PS Store US liés au jeu.
+            description: US PS Store concepts linked to the game.
           - name: xbox_product_ids
-            description: Produits du Microsoft Store liés au jeu.
+            description: Microsoft Store products linked to the game.
 
       - name: steam_review_counts
-        description: Recensement du nombre de reviews par jeu Steam (compteurs agrégés).
+        description: Census of the number of reviews per Steam game (aggregate counters).
         config:
           meta:
             dagster:
               asset_key: ['steam_review_counts']
         columns:
           - name: app_id
-            description: Identifiant de l'application Steam (clé primaire).
+            description: Steam application ID (primary key).
             data_tests:
               - unique
               - not_null
           - name: total_reviews
-            description: Nombre total de reviews.
+            description: Total number of reviews.
           - name: total_positive
-            description: Nombre de reviews positives.
+            description: Number of positive reviews.
           - name: total_negative
-            description: Nombre de reviews négatives.
+            description: Number of negative reviews.
           - name: review_score
-            description: Score de review Steam (0-9).
+            description: Steam review score (0-9).
           - name: review_score_desc
-            description: Libellé du score de review.
+            description: Review score label.
           - name: checked_at
-            description: Horodatage du dernier recensement.
+            description: Timestamp of the latest census.
           - name: prev_total_reviews
-            description: Nombre total de reviews au recensement précédent.
+            description: Total number of reviews at the previous census.
           - name: last_backfill_at
-            description: Horodatage du dernier backfill complet pour ce jeu.
+            description: Timestamp of the latest full backfill for this game.
           - name: total_reviews_backfilled
-            description: Nombre de reviews chargées lors du dernier backfill complet.
+            description: Number of reviews loaded during the latest full backfill.
           - name: is_delisted
             description: >
-              Fiche retirée du store : GetAppReviews ne renvoie plus rien et la page
-              du jeu redirige vers l'accueil.
+              Page removed from the store: GetAppReviews no longer returns anything and the
+              game's page redirects to the home page.
 
       - name: steam_reviews
         description: >
-          Reviews individuelles Steam, telles que renvoyées par l'API (une ligne par version).
-          Alimentée par steam_reviews_backfill puis par steam_reviews_incremental.
+          Individual Steam reviews, as returned by the API (one row per version).
+          Fed by steam_reviews_backfill then by steam_reviews_incremental.
         config:
           meta:
             dagster:
               asset_key: ['steam_reviews_incremental']
-        # Pas de test d'unicité : raw garde toutes les versions de chaque review.
+        # No uniqueness test: raw keeps every version of each review.
         columns:
           - name: recommendation_id
-            description: Identifiant Steam de la review (unique par jeu, pas globalement).
+            description: Steam review ID (unique per game, not globally).
             data_tests:
               - not_null
           - name: app_id
-            description: Identifiant de l'application Steam concernée.
+            description: ID of the Steam application concerned.
             data_tests:
               - not_null
           - name: payload
             description: >
-              Payload de la review en type JSON : les clés à null et les objets
-              vides disparaissent, un chemin absent se lit comme NULL.
+              Review payload as JSON type: null keys and empty objects
+              disappear, a missing path reads as NULL.
           - name: timestamp_created
-            description: Timestamp Unix de création de la review.
+            description: Unix timestamp of the review's creation.
           - name: timestamp_updated
-            description: Timestamp Unix de dernière mise à jour, utilisé pour l'incrémental/dédup.
+            description: Unix timestamp of the last update, used for incremental loads/dedup.
             data_tests:
               - not_null
           - name: loaded_at
-            description: Horodatage de chargement par Dagster.
+            description: Dagster load timestamp.
 
       - name: steam_events
         description: >
-          Annonces Steam par jeu (patch notes, MAJ, actus).
-          Limitée aux jeux au-dessus du seuil de reviews.
+          Steam announcements per game (patch notes, updates, news).
+          Limited to games above the review threshold.
         config:
           meta:
             dagster:
@@ -149,81 +149,81 @@ sources:
                   - gid
         columns:
           - name: gid
-            description: Identifiant Steam de l'annonce (unique par jeu, pas globalement).
+            description: Steam announcement ID (unique per game, not globally).
             data_tests:
               - not_null
           - name: app_id
-            description: Identifiant de l'application Steam concernée.
+            description: ID of the Steam application concerned.
             data_tests:
               - not_null
           - name: payload
-            description: Payload JSON brut de l'annonce (String).
+            description: Raw JSON payload of the announcement (String).
           - name: payload_hash
-            description: Empreinte du payload, calculée par Dagster pour n'écrire que les annonces modifiées.
+            description: Payload hash, computed by Dagster to write only modified announcements.
           - name: rtime32_start_time
             description: >
-              Timestamp Unix de publication de l'annonce, borne du croisement avec la
-              courbe de reviews.
+              Unix timestamp of the announcement's publication, the anchor for matching
+              against the review curve.
           - name: loaded_at
-            description: Dernière modification du payload, réécrit par Dagster seulement s'il a changé.
+            description: Last payload change, rewritten by Dagster only if it changed.
 
       - name: steam_game_details
         description: >
-          Fiches store Steam par jeu (type d'app, jeu parent des DLC, early access,
-          dates de sortie), apps retirées du store comprises.
+          Steam store pages per game (app type, DLC parent game, early access,
+          release dates), including apps removed from the store.
         config:
           meta:
             dagster:
               asset_key: ['steam_game_details']
         columns:
           - name: app_id
-            description: Identifiant de l'application Steam (clé primaire).
+            description: Steam application ID (primary key).
             data_tests:
               - unique
               - not_null
           - name: payload
-            description: Item JSON brut de IStoreBrowseService/GetItems (String).
+            description: Raw JSON item from IStoreBrowseService/GetItems (String).
           - name: loaded_at
-            description: Horodatage de chargement par Dagster.
+            description: Dagster load timestamp.
 
       - name: playstation_store_ratings
-        description: Note moyenne des joueurs (sur 5) par concept du PS Store US.
+        description: Average player rating (out of 5) per US PS Store concept.
         config:
           meta:
             dagster:
               asset_key: ['playstation_store_ratings']
         columns:
           - name: concept_id
-            description: Identifiant du concept PS Store (clé primaire).
+            description: PS Store concept ID (primary key).
             data_tests:
               - unique
               - not_null
           - name: average_rating
-            description: Note moyenne des joueurs, de 1 à 5 étoiles.
+            description: Average player rating, from 1 to 5 stars.
           - name: rating_count
-            description: Nombre de notes.
+            description: Number of ratings.
           - name: platforms
-            description: Plateformes du produit noté (PS4, PS5…), qui partagent sa note.
+            description: Platforms of the rated product (PS4, PS5…), which share its rating.
           - name: loaded_at
-            description: Horodatage de chargement par Dagster.
+            description: Dagster load timestamp.
 
       - name: xbox_store_ratings
-        description: Note moyenne des joueurs (sur 5) par produit du Microsoft Store, marché US, depuis la sortie.
+        description: Average player rating (out of 5) per Microsoft Store product, US market, since release.
         config:
           meta:
             dagster:
               asset_key: ['xbox_store_ratings']
         columns:
           - name: product_id
-            description: Identifiant du produit Microsoft Store (clé primaire).
+            description: Microsoft Store product ID (primary key).
             data_tests:
               - unique
               - not_null
           - name: average_rating
-            description: Note moyenne des joueurs, de 1 à 5 étoiles.
+            description: Average player rating, from 1 to 5 stars.
           - name: rating_count
-            description: Nombre de notes.
+            description: Number of ratings.
           - name: platforms
-            description: Plateformes du produit (Xbox One, Xbox Series X|S, PC).
+            description: Product platforms (Xbox One, Xbox Series X|S, PC).
           - name: loaded_at
-            description: Horodatage de chargement par Dagster.
+            description: Dagster load timestamp.

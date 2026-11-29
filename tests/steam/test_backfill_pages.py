@@ -1,4 +1,4 @@
-"""Fin de pagination du backfill : sans total connu, une page vide peut être une fausse fin."""
+"""End of backfill pagination: without a known total, an empty page may be a false end."""
 
 import pytest
 
@@ -20,7 +20,7 @@ def test_complete_when_page_one_total_is_reached() -> None:
 
 
 def test_incomplete_without_any_total() -> None:
-    """Page 1 sans query_summary et jeu jamais recensé : rien ne valide la fin."""
+    """Page 1 without query_summary and game never censused: nothing validates the end."""
     steam = FakeSteam(reviews(86), None)
 
     app_reviews, pages = fetch_steam_reviews(steam, 1, None)

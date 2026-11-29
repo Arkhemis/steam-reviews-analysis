@@ -1,4 +1,4 @@
-# Code server gRPC et image des conteneurs de run.
+# gRPC code server and image for run containers.
 FROM python:3.13-slim
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
@@ -16,14 +16,14 @@ COPY orchestration ./orchestration
 COPY dbt ./dbt
 RUN uv sync --frozen --no-dev
 
-# Creds bidon : `dbt parse` rend le profile mais n'ouvre pas de connexion.
+# Dummy creds: `dbt parse` renders the profile but opens no connection.
 RUN dbt deps --project-dir dbt --profiles-dir dbt \
  && CLICKHOUSE_USER=build CLICKHOUSE_PASSWORD=build \
     dbt parse --project-dir dbt --profiles-dir dbt
 
 EXPOSE 4000
 
-# La sonde met ~3 s à démarrer Python : sous 10 s, elle expire dès que la machine charge.
+# The probe takes ~3 s to start Python: under 10 s, it times out as soon as the machine is loaded.
 HEALTHCHECK --timeout=10s --start-period=30s --interval=10s --retries=12 \
     CMD ["dagster", "api", "grpc-health-check", "-p", "4000"]
 

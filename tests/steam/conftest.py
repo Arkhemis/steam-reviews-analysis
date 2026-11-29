@@ -1,4 +1,4 @@
-"""Horloge factice du throttle Steam, sans attente réelle."""
+"""Fake clock for the Steam throttle, with no real waiting."""
 
 import pytest
 

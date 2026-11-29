@@ -1,10 +1,10 @@
--- ReplacingMergeTree ne déduplique qu'à la fusion : lire avec final = 1.
+-- ReplacingMergeTree only deduplicates on merge: read with final = 1.
 CREATE DATABASE IF NOT EXISTS raw;
 
 -- ---------------------------------------------------------------------------
--- Liste des jeux (source IGDB), une ligne par édition Steam
+-- Game list (IGDB source), one row per Steam edition
 -- ---------------------------------------------------------------------------
--- parent_companies : groupe de tête des développeurs et éditeurs.
+-- parent_companies: top-level group of the developers and publishers.
 CREATE TABLE IF NOT EXISTS raw.igdb_games (
     igdb_id              UInt64,
     steam_app_id         UInt32,
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS raw.igdb_games (
 ORDER BY (igdb_id, steam_app_id);
 
 -- ---------------------------------------------------------------------------
--- Notes des joueurs sur les stores console, sur 5 étoiles
+-- Player ratings on console stores, out of 5 stars
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS raw.playstation_store_ratings (
     concept_id     String,
@@ -53,10 +53,10 @@ CREATE TABLE IF NOT EXISTS raw.xbox_store_ratings (
 ORDER BY product_id;
 
 -- ---------------------------------------------------------------------------
--- Recensement : reviews count par jeu
+-- Census: reviews count per game
 -- ---------------------------------------------------------------------------
--- latest_timestamp_updated : review la plus récemment modifiée à la dernière sonde.
--- is_delisted : fiche retirée du store, que GetAppReviews ne sert plus.
+-- latest_timestamp_updated: most recently modified review at the last probe.
+-- is_delisted: page removed from the store, no longer served by GetAppReviews.
 CREATE TABLE IF NOT EXISTS raw.steam_review_counts (
     app_id                      UInt32,
     total_reviews               Nullable(Int64),
@@ -76,12 +76,12 @@ ORDER BY app_id
 SETTINGS enable_block_number_column = 1, enable_block_offset_column = 1;
 
 -- ---------------------------------------------------------------------------
--- Reviews, toutes versions
+-- Reviews, all versions
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS raw.steam_reviews (
     recommendation_id UInt64,
     app_id            UInt32,
-    -- ZSTD(3) : ratio 3,2 contre 1,9 en LZ4 par défaut.
+    -- ZSTD(3): ratio 3.2 versus 1.9 with the default LZ4.
     payload           JSON CODEC(ZSTD(3)),
     timestamp_created Int64 CODEC(Delta, ZSTD),
     timestamp_updated Int64 CODEC(Delta, ZSTD),
@@ -91,9 +91,9 @@ PARTITION BY toYYYYMM(loaded_at)
 ORDER BY (app_id, recommendation_id, timestamp_updated);
 
 -- ---------------------------------------------------------------------------
--- Annonces Steam par jeu (patch notes, MAJ, actus)
+-- Steam announcements per game (patch notes, updates, news)
 -- ---------------------------------------------------------------------------
--- payload en String : le corps des annonces domine, JSON n'y gagnerait rien.
+-- payload as String: announcement bodies dominate, JSON would gain nothing.
 CREATE TABLE IF NOT EXISTS raw.steam_events (
     gid                String,
     app_id             UInt32,
@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS raw.steam_events (
 ORDER BY (app_id, gid);
 
 -- ---------------------------------------------------------------------------
--- Fiches store Steam par jeu (type, DLC parent, early access, dates)
+-- Steam store pages per game (type, parent DLC, early access, dates)
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS raw.steam_game_details (
     app_id    UInt32,
@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS raw.steam_game_details (
 ORDER BY app_id;
 
 -- ---------------------------------------------------------------------------
--- Résumés LLM des reviews par jeu
+-- LLM summaries of reviews per game
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS raw.game_review_summaries (
     app_id                      UInt32,

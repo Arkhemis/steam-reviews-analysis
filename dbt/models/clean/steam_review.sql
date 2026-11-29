@@ -1,6 +1,6 @@
--- full_refresh=false : reconstruire doublerait le disque le temps du build.
--- final = 0 : la déduplication de cette table suffit.
--- max_memory_usage = 0 : le compteur de la requête surestime ; max_server_memory_usage reste le garde-fou.
+-- full_refresh=false: rebuilding would double disk usage for the duration of the build.
+-- final = 0: this table's deduplication is enough.
+-- max_memory_usage = 0: the query's counter overestimates; max_server_memory_usage remains the safeguard.
 {{ config(
     materialized='incremental',
     incremental_strategy='append',
@@ -15,7 +15,7 @@
 
 {% if is_incremental() %}
 
--- 2 jours de marge : les versions relues fusionnent.
+-- 2 days of margin: re-read versions get merged.
 {{ steam_review_parse(
     "(SELECT * FROM " ~ source('raw', 'steam_reviews')
     ~ " WHERE loaded_at > (SELECT max(loaded_at) FROM " ~ this ~ ") - INTERVAL 2 DAY)"

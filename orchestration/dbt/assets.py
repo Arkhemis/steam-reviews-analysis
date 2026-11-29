@@ -1,4 +1,4 @@
-"""Assets dbt du projet steam-reviews."""
+"""dbt assets of the steam-reviews project."""
 
 from collections.abc import Mapping
 from typing import Any
@@ -20,10 +20,10 @@ class DbtRunConfig(dg.Config):
 
 
 class LayerGroupedDbtTranslator(DagsterDbtTranslator):
-    """Sans préfixe de clé : il casserait le rattachement des sources aux assets d'ingestion."""
+    """No key prefix: it would break the linking of sources to ingestion assets."""
 
     def __init__(self) -> None:
-        # Sinon les tests de sources remontent en observations, pas en asset checks.
+        # Otherwise source tests surface as observations, not asset checks.
         super().__init__(
             DagsterDbtTranslatorSettings(enable_source_tests_as_checks=True)
         )
@@ -32,7 +32,7 @@ class LayerGroupedDbtTranslator(DagsterDbtTranslator):
         return group_from_dbt_resource_props_fallback_to_directory(dbt_resource_props)
 
 
-# Joignent deux branches d'ingestion : dans la définition principale, tout leur step les attendrait.
+# Join two ingestion branches: in the main definition, their whole step would wait for them.
 BRIDGE_MODELS = (
     "game_detail game_event_highlight playstation_game_rating xbox_game_rating"
 )
@@ -48,7 +48,7 @@ def _dbt_build(
 @dbt_assets(
     manifest=dbt_steam_reviews_project.manifest_path,
     dagster_dbt_translator=LayerGroupedDbtTranslator(),
-    # Sélections disjointes : un nœud dbt ne peut appartenir qu'à une définition.
+    # Disjoint selections: a dbt node can only belong to one definition.
     select="fqn:*",
     exclude=f"resource_type:seed {BRIDGE_MODELS}",
 )

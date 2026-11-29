@@ -1,4 +1,4 @@
-"""Throttle par endpoint de SteamResource, avec une horloge factice et sans réseau."""
+"""SteamResource per-endpoint throttle, with a fake clock and no network."""
 
 import httpx
 import pytest
@@ -100,7 +100,7 @@ def test_a_slot_reserved_before_a_429_waits_for_the_pause(clock, monkeypatch):
     steam._throttle("reviews")
     start = clock.now
 
-    # Un autre thread prend un 429 pendant que celui-ci attend son créneau.
+    # Another thread gets a 429 while this one waits for its slot.
     def sleep_then_429(seconds: float) -> None:
         clock.sleep(seconds)
         if steam._lanes["reviews"].paused_until == 0.0:

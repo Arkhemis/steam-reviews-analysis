@@ -1,6 +1,6 @@
 {{ config(order_by='(window_name, app_id)') }}
 
--- Ancrées sur la dernière date ingérée : l'ingestion peut prendre du retard.
+-- Anchored on the latest ingested date: ingestion can fall behind.
 WITH bounds AS (
 
     SELECT max(review_date) AS latest
@@ -61,7 +61,7 @@ SELECT
         sum(t.total_positive) / nullIf(sum(t.total_reviews), 0),
         4
     ) AS pct_positive
--- Cinq fenêtres : un produit filtré, faute de jointure sur une inégalité seule.
+-- Five windows: a filtered product, since a join on an inequality alone isn't possible.
 FROM {{ ref('game_review_trend_daily') }} AS t
 CROSS JOIN windows AS w
 WHERE t.review_date BETWEEN w.starts_on AND w.ends_on

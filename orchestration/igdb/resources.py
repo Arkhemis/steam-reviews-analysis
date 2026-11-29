@@ -1,4 +1,4 @@
-"""Client IGDB (auth OAuth via Twitch client credentials)."""
+"""IGDB client (OAuth auth via Twitch client credentials)."""
 
 import time
 from pathlib import Path
@@ -31,7 +31,7 @@ class IGDBResource(ConfigurableResource):
             return self._access_token
 
         logger = get_dagster_logger()
-        logger.info("IGDB : récupération d'un token Twitch (client_credentials)")
+        logger.info("IGDB: fetching a Twitch token (client_credentials)")
         resp = httpx.post(
             TOKEN_URL,
             params={
@@ -73,7 +73,7 @@ class IGDBResource(ConfigurableResource):
         resp.raise_for_status()
         s3_url = resp.json().get("s3_url")
         if not s3_url:
-            raise ValueError(f"IGDB : pas de s3_url pour le dump '{endpoint}'")
+            raise ValueError(f"IGDB: no s3_url for dump '{endpoint}'")
         return s3_url
 
     def download_dump(self, endpoint: str, dest_dir: Path) -> Path:
@@ -82,7 +82,7 @@ class IGDBResource(ConfigurableResource):
         dest_dir.mkdir(parents=True, exist_ok=True)
         dest_path = dest_dir / f"{endpoint}.csv"
 
-        logger.info(f"IGDB : téléchargement du dump '{endpoint}'…")
+        logger.info(f"IGDB: downloading dump '{endpoint}'…")
         with httpx.stream(
             "GET", s3_url, timeout=self.dump_download_timeout_seconds
         ) as resp:
@@ -90,5 +90,5 @@ class IGDBResource(ConfigurableResource):
             with open(dest_path, "wb") as f:
                 f.writelines(resp.iter_bytes(chunk_size=1 << 20))
 
-        logger.info(f"IGDB : dump '{endpoint}' téléchargé → {dest_path}")
+        logger.info(f"IGDB: dump '{endpoint}' downloaded → {dest_path}")
         return dest_path

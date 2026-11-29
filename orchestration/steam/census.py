@@ -18,11 +18,11 @@ from orchestration.steam.resources import SteamApiError, SteamResource
 CENSUS_WORKERS = 8
 CENSUS_BATCH_SIZE = 200
 
-# Au-dessus, sondé chaque nuit : un solde ou un review bombing ne doit pas attendre le jour du jeu.
+# Above this, probed every night: a sale or review bombing shouldn't wait for the game's day.
 CENSUS_HOT_TOTAL_REVIEWS = 1000
 
-# Jour fixe par jeu (app_id % 7) pour étaler la longue traîne sur la semaine.
-# Un jeu délisté n'est plus sondé qu'à son jour, pour repérer une remise en vente.
+# Fixed day per game (app_id % 7) to spread the long tail over the week.
+# A delisted game is only probed on its day, to spot it going back on sale.
 DUE_APP_IDS_SQL = """
 SELECT app_id
 FROM (
@@ -37,10 +37,10 @@ LEFT JOIN (
 ) AS counts USING (app_id)
 WHERE counts.known IS NULL
    OR app_id % 7 = toDayOfWeek(now()) % 7
-   -- Filet si une nuit a sauté.
+   -- Safety net in case a night was skipped.
    OR checked_at < now() - INTERVAL 8 DAY
    OR (NOT is_delisted AND (
-       -- Le backfill lit total_reviews pour sa tolérance d'arrêt.
+       -- The backfill reads total_reviews for its stop tolerance.
        last_backfill_at IS NULL
        OR total_reviews >= {hot_total_reviews:Int64}
        OR total_reviews IS DISTINCT FROM prev_total_reviews
@@ -53,7 +53,7 @@ SETTINGS join_use_nulls = 1
 KNOWN_APP_IDS_SQL = "SELECT app_id FROM steam_review_counts"
 DELISTED_APP_IDS_SQL = "SELECT app_id FROM steam_review_counts WHERE is_delisted"
 
-# prev_total_reviews garde le total de la sonde précédente : le signal « a bougé » de la suivante.
+# prev_total_reviews keeps the previous probe's total: the next one's "has moved" signal.
 UPDATE_CENSUS_SQL = """
 UPDATE steam_review_counts
 SET prev_total_reviews       = total_reviews,
@@ -62,7 +62,7 @@ SET prev_total_reviews       = total_reviews,
     total_negative           = transform(app_id, {ids:Array(UInt32)}, {total_negative:Array(Nullable(Int64))}, total_negative),
     review_score             = transform(app_id, {ids:Array(UInt32)}, {review_score:Array(Nullable(Int32))}, review_score),
     review_score_desc        = transform(app_id, {ids:Array(UInt32)}, {review_score_desc:Array(Nullable(String))}, review_score_desc),
-    -- Une sonde sans review ne doit pas effacer le signal de l'incrémental.
+    -- A probe with no reviews must not erase the incremental's signal.
     latest_timestamp_updated = ifNull(transform(app_id, {ids:Array(UInt32)}, {latest_timestamp_updated:Array(Nullable(Int64))}, latest_timestamp_updated), latest_timestamp_updated),
     checked_at               = now64(6),
     is_delisted              = false
@@ -78,7 +78,7 @@ WHERE app_id IN {ids:Array(UInt32)}
 
 
 def probe(steam: SteamResource, app_id: int) -> dict[str, Any] | None:
-    """Totaux du jeu et timestamp_updated de sa review la plus récemment modifiée."""
+    """Game totals and the timestamp_updated of its most recently modified review."""
     page = steam.get_all_reviews(app_id, num_per_page=1)
     summary = page.get("query_summary") or {}
     if summary.get("total_reviews") is None:
@@ -95,7 +95,7 @@ def probe(steam: SteamResource, app_id: int) -> dict[str, Any] | None:
 def probe_or_delisted(
     steam: SteamResource, app_id: int, delisted: set[int]
 ) -> dict[str, Any] | None | Literal["delisted"]:
-    """Une sonde vide ne vaut délistage que si la fiche store a disparu."""
+    """An empty probe only counts as delisting if the store page has disappeared."""
     result = probe(steam, app_id)
     if result is None and (app_id in delisted or steam.is_removed_from_store(app_id)):
         return "delisted"
@@ -138,11 +138,11 @@ def write_census(
     group_name="ingest",
     deps=["igdb_games"],
     description=(
-        "Sonde GetAppReviews (1 review, tri par mise à jour) des jeux dus -> "
-        "raw.steam_review_counts : totaux, score et latest_timestamp_updated, le "
-        "signal « a bougé » de l'incrémental. Chaque nuit les jeux qui bougent ou "
-        "au-dessus de 1 000 reviews, une nuit par semaine les autres et les "
-        "délistés (fiche retirée du store, is_delisted)."
+        "GetAppReviews probe (1 review, sorted by update) of due games -> "
+        "raw.steam_review_counts: totals, score and latest_timestamp_updated, the "
+        '"has changed" signal for the incremental. Every night for games that change or '
+        "above 1,000 reviews, one night a week for the others and the "
+        "delisted ones (store page removed, is_delisted)."
     ),
 )
 def steam_review_counts(
@@ -160,8 +160,8 @@ def steam_review_counts(
     delisted = {row["app_id"] for row in clickhouse.query(DELISTED_APP_IDS_SQL)}
     total = len(app_ids)
     context.log.info(
-        f"Recensement de {total} jeux Steam dus ({CENSUS_WORKERS} workers, "
-        f"lots de {CENSUS_BATCH_SIZE})"
+        f"Census of {total} due Steam games ({CENSUS_WORKERS} workers, "
+        f"batches of {CENSUS_BATCH_SIZE})"
     )
 
     probed = 0
@@ -185,17 +185,17 @@ def steam_review_counts(
             for app_id, result in zip(batch, pool.map(safe_probe, batch)):
                 if isinstance(result, Exception):
                     failed += 1
-                    context.log.warning(f"app_id={app_id}: sonde en échec ({result})")
+                    context.log.warning(f"app_id={app_id}: probe failed ({result})")
                 elif result == "delisted":
                     batch_delisted.append(app_id)
-                # Sonde vide, fiche toujours en ligne : on garde l'ancien recensement.
+                # Empty probe, store page still online: keep the previous census.
                 elif result is None:
                     skipped += 1
                 else:
                     probes[app_id] = result
             new_delisted = [a for a in batch_delisted if a not in delisted]
             if new_delisted:
-                context.log.info(f"Délistés (fiche retirée du store) : {new_delisted}")
+                context.log.info(f"Delisted (store page removed): {new_delisted}")
             newly_delisted += len(new_delisted)
             write_census(clickhouse, probes, known, batch_delisted)
             delisted.difference_update(probes)
@@ -206,9 +206,9 @@ def steam_review_counts(
             rate = probed / elapsed if elapsed > 0 else 0
             eta_min = (total - probed) / rate / 60 if rate > 0 else float("inf")
             context.log.info(
-                f"Recensé {probed}/{total} ({probed / total:.0%}, {newly_delisted} "
-                f"nouveaux délistés, {skipped} sans query_summary, {failed} en "
-                f"échec) — {rate:.1f} jeux/s — "
+                f"Censused {probed}/{total} ({probed / total:.0%}, {newly_delisted} "
+                f"newly delisted, {skipped} without query_summary, {failed} "
+                f"failed) — {rate:.1f} games/s — "
                 f"ETA {eta_min:.0f} min"
             )
 

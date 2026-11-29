@@ -3,8 +3,8 @@ version: 2
 models:
   - name: game_event_highlight
     description: >
-      Annonces marquantes d'un jeu, prêtes à annoter la courbe de reviews :
-      une ligne par (app_id, gid), réduite aux événements news et update.
+      A game's notable announcements, ready to annotate the review curve:
+      one row per (app_id, gid), reduced to news and update events.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -13,30 +13,30 @@ models:
               - gid
     columns:
       - name: app_id
-        description: Identifiant de l'application Steam concernée.
+        description: ID of the Steam application concerned.
         data_tests:
           - not_null
 
       - name: gid
-        description: Identifiant Steam de l'événement, cf. clean.steam_event.
+        description: Steam event ID, see clean.steam_event.
         data_tests:
           - not_null
 
       - name: started_on
         description: >
-          Jour de publication de l'événement. C'est la clé de croisement avec
-          game_review_trend_daily.review_date, et l'abscisse de la barre
-          verticale tracée sur la courbe.
+          Event publication day. It is the key for matching against
+          game_review_trend_daily.review_date, and the x position of the
+          vertical bar drawn on the curve.
         data_tests:
           - not_null
 
       - name: event_category
         description: >
-          Famille d'annonce, restreinte ici aux deux seules qui expliquent un
-          mouvement du score : update (le patch) et news (l'actu). Les autres
-          catégories de steam_event_categorized (promotion, stream, contest…)
-          sont écartées, elles annoncent un événement commercial, pas une
-          modification du jeu.
+          Announcement family, restricted here to the only two that explain a
+          score movement: update (the patch) and news. The other
+          steam_event_categorized categories (promotion, stream, contest…)
+          are dropped: they announce a commercial event, not a change to
+          the game.
         data_tests:
           - not_null
           - accepted_values:
@@ -46,32 +46,32 @@ models:
                   - update
 
       - name: headline
-        description: Titre de l'annonce, affiché tel quel dans l'infobulle.
+        description: Announcement title, shown as is in the tooltip.
         data_tests:
           - not_null
 
       - name: votes_up
-        description: Votes positifs sur l'annonce.
+        description: Upvotes on the announcement.
         data_tests:
           - not_null
 
       - name: votes_down
-        description: Votes négatifs sur l'annonce.
+        description: Downvotes on the announcement.
         data_tests:
           - not_null
 
       - name: comment_count
         description: >
-          Nombre de commentaires sur l'annonce, départage les ex æquo en votes.
+          Number of comments on the announcement, breaks ties on votes.
         data_tests:
           - not_null
 
       - name: rank_in_year
         description: >
-          Rang de l'annonce parmi celles retenues pour son jeu et son année,
-          classées par volume de votes décroissant. Va de 1 au cumul des trois
-          plafonds : les annonces discutées de l'année, plus au pire un
-          repêchage de chaque sorte par mois, soit 27 par défaut.
+          Rank of the announcement among those kept for its game and year,
+          sorted by descending vote volume. Ranges from 1 to the sum of the three
+          caps: the year's most discussed announcements, plus at most one
+          catch-up of each kind per month, i.e. 27 by default.
         data_tests:
           - not_null
           - dbt_utils.accepted_range:
@@ -81,14 +81,14 @@ models:
 
       - name: image_url
         description: >
-          Première image du corps de l'annonce, servant de vignette. NULL sur
-          la moitié des annonces, qui n'en contiennent aucune.
+          First image in the announcement body, used as a thumbnail. NULL on
+          half of announcements, which contain none.
 
       - name: pct_negative
         description: >
-          Part des votes négatifs sur l'annonce, de 0 à 1. Vaut 0 quand
-          personne n'a voté : l'absence de réaction n'est pas un rejet. C'est
-          le critère du repêchage des controverses et de is_well_received.
+          Share of downvotes on the announcement, from 0 to 1. Equals 0 when
+          nobody voted: no reaction is not a rejection. It is the criterion
+          for catching up controversies and for is_well_received.
         data_tests:
           - not_null
           - dbt_utils.accepted_range:
@@ -98,9 +98,9 @@ models:
 
       - name: is_well_received
         description: >
-          Faux quand l'annonce dépasse le seuil de controverse
-          (controversy_pct_negative, 25 % de votes négatifs par défaut) tout
-          en réunissant assez de votes pour que le ratio veuille dire quelque
-          chose (controversy_min_votes, 100 par défaut).
+          False when the announcement exceeds the controversy threshold
+          (controversy_pct_negative, 25% downvotes by default) while
+          gathering enough votes for the ratio to mean something
+          (controversy_min_votes, 100 by default).
         data_tests:
           - not_null

@@ -9,7 +9,7 @@ from orchestration.dbt.assets import (
 
 
 def _dbt_selection(dbt_select: str) -> dg.AssetSelection:
-    # build_dbt_asset_selection n'accepte qu'une définition à la fois.
+    # build_dbt_asset_selection only accepts one definition at a time.
     return build_dbt_asset_selection(
         [dbt_steam_reviews_models], dbt_select=dbt_select
     ) | build_dbt_asset_selection(
@@ -27,31 +27,31 @@ def _layer_selection(layer: str) -> dg.AssetSelection:
 dbt_build_job = dg.define_asset_job(
     name="dbt_build",
     selection=dbt_all,
-    description="Matérialise tout le projet dbt (modèles + tests).",
+    description="Materializes the whole dbt project (models + tests).",
 )
 
 dbt_clean_job = dg.define_asset_job(
     name="dbt_clean",
     selection=_layer_selection("clean"),
-    description="Matérialise la couche clean seule.",
+    description="Materializes the clean layer only.",
 )
 
 dbt_prep_job = dg.define_asset_job(
     name="dbt_prep",
     selection=_layer_selection("prep"),
-    description="Matérialise la couche prep seule.",
+    description="Materializes the prep layer only.",
 )
 
 dbt_report_job = dg.define_asset_job(
     name="dbt_report",
     selection=_layer_selection("report"),
-    description="Matérialise la couche report seule.",
+    description="Materializes the report layer only.",
 )
 
 dbt_full_refresh_job = dg.define_asset_job(
     name="dbt_full_refresh",
     selection=dbt_all,
-    description="Matérialise tout le projet dbt en full refresh.",
+    description="Materializes the whole dbt project with a full refresh.",
     config=dg.RunConfig(
         ops={
             op: DbtRunConfig(full_refresh=True)

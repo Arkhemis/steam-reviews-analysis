@@ -1,6 +1,6 @@
 {{ config(order_by='review_date') }}
 
--- Qualifiées, sinon ClickHouse lit l'alias sum(total_reviews).
+-- Qualified, otherwise ClickHouse reads the alias sum(total_reviews).
 SELECT
     t.review_date AS review_date,
     count() AS games_reviewed,

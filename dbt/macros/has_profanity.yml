@@ -3,16 +3,16 @@ version: 2
 macros:
   - name: has_profanity
     description: |
-      Vrai si une review est grossière : elle garde une série de cœurs de
-      Steam (« ♥♥♥♥ ») ou un gros mot écrit en clair dans sa langue.
+      True if a review is crude: it keeps a run of Steam hearts
+      ("♥♥♥♥") or a swear word spelled out in its language.
 
-      Une regex RE2 par langue, via multiIf : seule celle de la langue de la
-      review est évaluée. Appelée dans clean.steam_review, elle y est
-      calculée une fois par review.
+      One RE2 regex per language, via multiIf: only the one for the
+      review's language is evaluated. Called in clean.steam_review, it is
+      computed there once per review.
     arguments:
       - name: text_column
         type: text
-        description: Colonne du texte de la review.
+        description: Column holding the review text.
       - name: language_column
         type: text
-        description: Colonne de la langue Steam de la review (`english`, `french`…).
+        description: Column holding the review's Steam language (`english`, `french`…).

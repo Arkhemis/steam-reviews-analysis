@@ -4,7 +4,7 @@ from orchestration.clickhouse import ClickHouseResource
 
 
 def test_reads_deduplicated_rows(clickhouse: ClickHouseResource) -> None:
-    """Deux captures d'une même fiche : final = 1 n'en montre qu'une."""
+    """Two captures of the same store page: final = 1 shows only one."""
     for payload in ('{"v": 1}', '{"v": 2}'):
         clickhouse.insert("steam_game_details", [(10, payload)], ["app_id", "payload"])
 

@@ -44,7 +44,7 @@ STEAM_SOURCE = 1
 MICROSOFT_SOURCE = 11
 PLAYSTATION_STORE_US_SOURCE = 36
 
-# Certains champs des dumps dépassent la limite CSV par défaut.
+# Some dump fields exceed the default CSV limit.
 csv.field_size_limit(min(sys.maxsize, 2**31 - 1))
 
 
@@ -68,7 +68,7 @@ def _labels_by_id(path: Path, column: str = "name") -> dict[str, str]:
 
 
 def _external_ids_from_dump(path: Path) -> dict[int, dict[str, list[str]]]:
-    """uids par source puis par jeu IGDB, pour Steam, le Microsoft Store et le PS Store."""
+    """uids by source then by IGDB game, for Steam, the Microsoft Store and the PS Store."""
     sources = (STEAM_SOURCE, MICROSOFT_SOURCE, PLAYSTATION_STORE_US_SOURCE)
     mapping: dict[int, dict[str, list[str]]] = {source: {} for source in sources}
     for row in _read_dump(path):
@@ -101,11 +101,11 @@ def _country_alpha_2(numeric: str) -> str | None:
 @asset(
     group_name="ingest",
     description=(
-        "Liste des jeux IGDB et leur steam_app_id, via les data dumps IGDB "
-        "(external_games + games), enrichie des noms alternatifs, du type et "
-        "du statut, des genres, thèmes, modes de jeu, perspectives et moteurs, "
-        "des sociétés impliquées (rôle, pays, groupe), de la cover, de la "
-        "date de sortie et des ids PS Store et Microsoft Store. Insertion dans "
+        "List of IGDB games and their steam_app_id, from the IGDB data dumps "
+        "(external_games + games), enriched with alternative names, type and "
+        "status, genres, themes, game modes, perspectives and engines, "
+        "involved companies (role, country, group), cover, release date "
+        "and PS Store and Microsoft Store ids. Inserted into "
         "raw.igdb_games."
     ),
 )
@@ -121,7 +121,7 @@ def igdb_games(
         external_ids = _external_ids_from_dump(external_path)
         external_path.unlink()
         steam_by_game = external_ids[STEAM_SOURCE]
-        context.log.info(f"IGDB : {len(steam_by_game)} jeux avec un app_id Steam")
+        context.log.info(f"IGDB: {len(steam_by_game)} games with a Steam app_id")
 
         alternative_names_path = igdb.download_dump("alternative_names", tmp_dir)
         alternative_names: dict[str, list[str]] = {}
@@ -180,9 +180,9 @@ def igdb_games(
         covers_path.unlink()
 
         context.log.info(
-            f"IGDB : {len(genre_names)} genres, {len(theme_names)} thèmes, "
-            f"{len(engine_names)} moteurs, {len(company_names)} sociétés, "
-            f"{len(involved_companies)} liens société↔jeu, "
+            f"IGDB: {len(genre_names)} genres, {len(theme_names)} themes, "
+            f"{len(engine_names)} engines, {len(company_names)} companies, "
+            f"{len(involved_companies)} company↔game links, "
             f"{len(cover_image_ids)} covers"
         )
 
@@ -272,7 +272,7 @@ def igdb_games(
                 clickhouse.insert("igdb_games", batch, COLUMNS)
                 upserted += len(batch)
                 batch = []
-                context.log.info(f"IGDB : {upserted} jeux Steam insérés")
+                context.log.info(f"IGDB: {upserted} Steam games inserted")
 
         if batch:
             clickhouse.insert("igdb_games", batch, COLUMNS)

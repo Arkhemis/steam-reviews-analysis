@@ -1,11 +1,11 @@
--- Les tris débordent dès 256 Mo.
+-- Sorts spill from 256 MB.
 {{ config(
     order_by='(app_id, recommendation_id)',
     query_settings={'max_bytes_before_external_sort': 268435456},
 ) }}
 
--- En table à part : review_highlight joint ce top sans porter les textes dans les fenêtres.
--- Une seule lecture de clean : ClickHouse recalcule une CTE à chaque référence.
+-- Separate table: review_highlight joins this top without carrying the texts through the windows.
+-- A single read of clean: ClickHouse recomputes a CTE on every reference.
 WITH dlc AS (
 
     SELECT steam_app_id
@@ -30,7 +30,7 @@ eligible_reviews AS (
     WHERE
         (
             author_playtime_at_review_minutes > 120
-            -- Steam ne compte pas le temps de jeu d'un DLC : il arrive NULL.
+            -- Steam doesn't count playtime for a DLC: it comes in as NULL.
             OR (
                 author_playtime_at_review_minutes IS NULL
                 AND app_id IN (SELECT dlc.steam_app_id FROM dlc)
@@ -59,7 +59,7 @@ ranked AS (
 
 ),
 
--- Les grossières hors du top, les plus drôles en tête.
+-- The profane ones outside the top, funniest first.
 crude AS (
 
     SELECT
@@ -81,7 +81,7 @@ crude AS (
 
 ),
 
--- Puis les plus drôles, hors grossières déjà retenues.
+-- Then the funniest, excluding profane ones already picked.
 funny AS (
 
     SELECT
@@ -101,7 +101,7 @@ funny AS (
 
 )
 
--- rank_in_game reste le rang d'utilité ; `pick` dit pourquoi une review est là.
+-- rank_in_game stays the helpfulness rank; `pick` says why a review is there.
 SELECT
     recommendation_id,
     app_id,

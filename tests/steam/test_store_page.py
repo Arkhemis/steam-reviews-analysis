@@ -1,4 +1,4 @@
-"""Fiche store supprimée : seule une redirection vers l'accueil compte, sans réseau."""
+"""Deleted store page: only a redirect to the home page counts, without network."""
 
 import httpx
 import pytest

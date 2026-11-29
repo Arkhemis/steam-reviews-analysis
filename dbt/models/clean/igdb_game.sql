@@ -1,6 +1,6 @@
 {{ config(order_by='igdb_id') }}
 
--- Un jeu IGDB peut lier plusieurs éditions Steam : on garde la plus reviewée.
+-- An IGDB game can link several Steam editions: we keep the most reviewed one.
 SELECT
     i.igdb_id AS igdb_id,
     i.steam_app_id AS steam_app_id,

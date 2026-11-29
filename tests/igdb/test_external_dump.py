@@ -1,4 +1,4 @@
-"""Liens IGDB → stores lus depuis le dump external_games."""
+"""IGDB → store links read from the external_games dump."""
 
 from pathlib import Path
 

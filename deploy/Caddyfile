@@ -34,7 +34,7 @@ db.steam.reviews {
 	}
 }
 
-# Pas de basicauth : /play envoie « Authorization: never ». Seul le compte play (lecture seule) passe.
+# No basicauth: /play sends "Authorization: never". Only the play account (read-only) gets through.
 clickhouse.steam.reviews {
 	uri query user play
 
@@ -46,7 +46,7 @@ clickhouse.steam.reviews {
 
 	log {
 		output file /var/log/caddy/admin-access.log
-		# Le mot de passe passe dans l'URL : il ne doit pas finir dans le log.
+		# The password travels in the URL: it must not end up in the log.
 		format filter {
 			request>uri query {
 				delete password

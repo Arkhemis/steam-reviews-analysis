@@ -1,11 +1,11 @@
-{#- `source_relation` : table ou sous-requête entre parenthèses. -#}
+{#- `source_relation`: table or parenthesized subquery. -#}
 {% macro steam_review_parse(source_relation) %}
 SELECT
     *,
 
-    -- Calculés ici pour ne pas relire le texte en aval.
+    -- Computed here so the text isn't read again downstream.
     toNullable(toUInt32(lengthUTF8(review_text))) AS review_text_length,
-    -- Checklist (✅ / ☐) ou simple lien.
+    -- Checklist (✅ / ☐) or plain link.
     toBool(ifNull(match(review_text, '[✅☐]|^\\s*(?:https?://|www\\.)\\S+\\s*$'), false)) AS is_generic,
     toBool({{ has_profanity('review_text', 'language') }}) AS has_profanity
 
@@ -33,7 +33,7 @@ FROM (
         payload.voted_up::Nullable(Bool) AS voted_up,
         payload.votes_up::Nullable(Int32) AS votes_up,
 
-        -- Steam sérialise parfois votes_funny en uint32 : -1 devient 4294967295.
+        -- Steam sometimes serializes votes_funny as uint32: -1 becomes 4294967295.
         toInt32(
             payload.votes_funny::Nullable(Int64)
             - if(payload.votes_funny::Nullable(Int64) > 2147483647, 4294967296, 0)
@@ -55,7 +55,7 @@ FROM (
         toDateTime(timestamp_updated, 'UTC') AS updated_at,
         loaded_at,
 
-        -- La plus récente, puis la dernière capture (loaded_at dans les 32 bits bas).
+        -- The most recent, then the latest capture (loaded_at in the low 32 bits).
         bitShiftLeft(toUInt64(timestamp_updated), 32)
         + toUInt32(toUnixTimestamp(loaded_at)) AS review_version
 
