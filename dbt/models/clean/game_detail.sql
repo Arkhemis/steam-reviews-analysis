@@ -40,11 +40,11 @@ SELECT
     ) / 100 AS price_usd,
 
     -- Planned rather than actual date when is_coming_soon
-    toDateTime(nullIf(JSONExtract(payload, 'release', 'steam_release_date', 'Nullable(Int64)'), 0), 'UTC')
+    toDate(nullIf(JSONExtract(payload, 'release', 'steam_release_date', 'Nullable(Int64)'), 0), 'UTC')
         AS steam_release_date,
-    toDateTime(nullIf(JSONExtract(payload, 'release', 'original_release_date', 'Nullable(Int64)'), 0), 'UTC')
+    toDate(nullIf(JSONExtract(payload, 'release', 'original_release_date', 'Nullable(Int64)'), 0), 'UTC')
         AS original_release_date,
-    toDateTime(
+    toDate(
         nullIf(JSONExtract(payload, 'release', 'release_from_early_access_date', 'Nullable(Int64)'), 0), 'UTC'
     ) AS release_from_early_access_date,
 

@@ -10,8 +10,6 @@ max_line_length = 140
 # AL09: ClickHouse keeps the prefix of USING columns (`t.app_id`): the explicit alias is required.
 # CV02: ifNull is the idiomatic ClickHouse form.
 exclude_rules = ST06, RF04, ST09, ST07, CP03, AL09, CV02
-# The english_lexemes lambdas exceed the default depth.
-max_parse_depth = 1024
 
 [sqlfluff:templater:dbt]
 project_dir = dbt/

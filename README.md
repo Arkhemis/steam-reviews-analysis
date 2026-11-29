@@ -10,7 +10,7 @@
 
 # Steam Reviews Analysis
 
-End-to-end data pipeline that ingests Steam games, reviews and store announcements to derive statistics from them (sentiment over time, review trends, distinctive vocabulary per game, comparisons between games). A personal project, meant to work both as a practical tool and as a technical showcase of a modern pipeline: API ingestion → ClickHouse warehouse → dbt transformation, all orchestrated, scheduled and tested by Dagster.
+End-to-end data pipeline that ingests Steam games, reviews and store announcements to derive statistics from them (sentiment over time, review trends, comparisons between games). A personal project, meant to work both as a practical tool and as a technical showcase of a modern pipeline: API ingestion → ClickHouse warehouse → dbt transformation, all orchestrated, scheduled and tested by Dagster.
 
 ## Repo structure
 
@@ -64,20 +64,18 @@ flowchart LR
 ### Transformation (dbt)
 
 - **clean** — `steam_review`, `steam_event`, `igdb_game`, `game_review_count`: flatten and type the raw JSON, and deduplicate reviews down to their latest version. `steam_review` is an append-only `ReplacingMergeTree` table: each night inserts the new versions, and merges keep the latest one — the raw review table alone is ~180 M rows.
-- **prep** — `steam_review_agg` (playtime medians, Steam Deck and refund shares), `playstation_game_rating` (per game, concepts weighted by their rating count, with the PlayStation platforms covered) and `xbox_game_rating` (per game, editions weighted by their rating count, with the Xbox and PC platforms covered), `language_review_score`, `steam_event_categorized`, and `review_lexeme_count` (the single NLP tokenization pass, tagged `nlp`).
-- **report** — `game_stats`, `game_review_trend_daily`, its two rollups `catalogue_review_trend_daily` (one row per day, all games) and `game_window_score` (one row per game and window: week, previous week, 30 days, year to date), which spare a consumer from re-aggregating a year of `(game, day)`, `review_highlight` (per game, side and language: the 30 most helpful reviews, plus up to 10 crude and 10 funny ones for the duel), `review_window_highlight` (the five funniest and five most helpful recent reviews per window and language, one per game), `game_event_highlight`, `language_review_score_global`, and `game_distinctive_term` (log-odds with an informative Dirichlet prior, Monroe et al. 2008 — the vocabulary that sets a game apart from the corpus, positive and negative reviews separately; tagged `nlp`).
+- **prep** — `steam_review_agg` (playtime medians, Steam Deck and refund shares), `playstation_game_rating` (per game, concepts weighted by their rating count, with the PlayStation platforms covered) and `xbox_game_rating` (per game, editions weighted by their rating count, with the Xbox and PC platforms covered), `language_review_score` and `steam_event_categorized`.
+- **report** — `game_stats`, `game_review_trend_daily`, its two rollups `catalogue_review_trend_daily` (one row per day, all games) and `game_window_score` (one row per game and window: week, previous week, 30 days, year to date), which spare a consumer from re-aggregating a year of `(game, day)`, `review_highlight` (per game, side and language: the 30 most helpful reviews, plus up to 10 crude and 10 funny ones for the duel), `review_window_highlight` (the five funniest and five most helpful recent reviews per window and language, one per game), `game_event_highlight` and `language_review_score_global`.
 
 ## Jobs and schedules
 
 | Job | Trigger | Scope |
 | --- | --- | --- |
-| `daily_pipeline` | every day at midnight, Europe/Paris (on by default) | everything except the `nlp` assets |
+| `daily_pipeline` | every day at midnight, Europe/Paris (on by default) | everything |
 | `igdb_ingest_job` | every day at 03:00 | `igdb_games` alone |
 | `steam_events_full_refresh` | manual | rescans the full announcement history |
 | `dbt_build` / `dbt_clean` / `dbt_prep` / `dbt_report` | manual | `dbt build` on the whole project or one layer |
 | `dbt_full_refresh` | manual | whole dbt project, `--full-refresh` |
-
-The NLP models are excluded from the nightly run through their `nlp` tag: they cost hours for a result that does not need to be recomputed every night.
 
 ## Stack
 
@@ -138,7 +136,6 @@ The report tables built here power [steam.reviews](https://steam.reviews), a fre
 - [x] Steam store announcements ingestion
 - [x] dbt clean (cleaned, typed, deduplicated reviews) with source tests
 - [x] dbt prep + report (game stats, review trends, highlights, language scores, event highlights)
-- [x] NLP: tokenization and distinctive terms per game (log-odds, powers the word clouds of steam-reviews-website)
 - [x] Daily schedule of the full pipeline
 - [x] CI (ruff, sqlfluff, `dg check defs`) and CD (deploy to the VPS on green `main`)
 - [ ] Python tests on business logic (resources, casts)
