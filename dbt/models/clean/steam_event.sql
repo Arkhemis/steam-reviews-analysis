@@ -1,7 +1,7 @@
-{{ config(order_by='(steam_app_id, gid)') }}
+{{ config(order_by='(app_id, gid)') }}
 
 SELECT
-    app_id AS steam_app_id,
+    app_id,
     gid,
 
     -- announcement_body.gid is the post id, distinct from the event gid

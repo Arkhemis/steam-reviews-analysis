@@ -6,8 +6,8 @@ WITH by_language AS (
     SELECT
         app_id,
         ifNull(language, 'unknown') AS language,
-        count() AS total_reviews,
-        countIf(voted_up) AS total_positive
+        count() AS nb_reviews,
+        countIf(voted_up) AS nb_positive_reviews
     FROM {{ ref('steam_review') }}
     GROUP BY 1, 2
 
@@ -16,11 +16,11 @@ WITH by_language AS (
 SELECT
     app_id,
     language,
-    total_reviews,
-    total_positive,
-    round(total_positive / total_reviews, 4) AS pct_positive,
+    nb_reviews,
+    nb_positive_reviews,
+    round(nb_positive_reviews / nb_reviews, 4) AS pct_positive_reviews,
     round(
-        total_reviews / sum(total_reviews) OVER (PARTITION BY app_id), 4
-    ) AS pct_of_total
+        nb_reviews / sum(nb_reviews) OVER (PARTITION BY app_id), 4
+    ) AS pct_of_game_reviews
 
 FROM by_language

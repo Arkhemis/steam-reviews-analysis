@@ -8,9 +8,9 @@ models:
         data_tests:
           - unique
           - not_null
-      - name: xbox_average_rating
+      - name: avg_xbox_rating
         description: Average rating out of 5, weighted by each edition's number of ratings.
-      - name: xbox_rating_count
+      - name: nb_xbox_ratings
         description: Number of ratings, across all editions.
       - name: xbox_platforms
         description: Platforms covered by these ratings (Xbox One, Xbox Series X|S, PC).

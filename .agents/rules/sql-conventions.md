@@ -48,7 +48,7 @@ Why: reading `games.nb_votes_up` when it is a single event's vote count is misle
 
 ### S5 — Always `GROUP BY ALL`
 
-❌ `GROUP BY steam_app_id, language` · `GROUP BY 1, 2`
+❌ `GROUP BY app_id, language` · `GROUP BY 1, 2`
 ✅ `GROUP BY ALL`
 
 Why: an explicit list silently changes the grain when a column is added to the `SELECT`.
@@ -92,10 +92,10 @@ A code mapping is written with `multiIf(type = 0, 'GAME', …, 'OTHER')`. Check 
 
 ### S12 — Natural keys first, `generate_surrogate_key` otherwise
 
-Steam and IGDB provide stable keys (`steam_app_id`, `recommendation_id`, `gid`, `igdb_id`): use them. When a technical key is really needed:
+Steam and IGDB provide stable keys (`app_id`, `recommendation_id`, `gid`, `igdb_id`): use them. When a technical key is really needed:
 
-❌ `lower(hex(MD5(concat(toString(steam_app_id), '|', language))))`
-✅ `{{ dbt_utils.generate_surrogate_key(['steam_app_id', 'language']) }} AS game_language_id`
+❌ `lower(hex(MD5(concat(toString(app_id), '|', language))))`
+✅ `{{ dbt_utils.generate_surrogate_key(['app_id', 'language']) }} AS game_language_id`
 
 Name it `<object>_id` (not `_key`) and create it in `clean`.
 

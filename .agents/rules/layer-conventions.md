@@ -31,7 +31,7 @@ See also: [naming-conventions.md](naming-conventions.md) (how to name and type),
 
 ### L2 — Inspect the source before writing the model
 
-Read the table's schema (`DESCRIBE raw.<table>`) and a sample of payloads on the prod ClickHouse, filtered on a few `steam_app_id`s. Steam payloads vary by game type and age: sample a recent game, an old one and a DLC.
+Read the table's schema (`DESCRIBE raw.<table>`) and a sample of payloads on the prod ClickHouse, filtered on a few `app_id`s. Steam payloads vary by game type and age: sample a recent game, an old one and a DLC.
 
 ### L3 — Rename columns in `clean`, never downstream
 
@@ -115,6 +115,6 @@ Why: making a game depend on the existence of an enrichment makes it silently di
 2. `incremental` (`append` on a `ReplacingMergeTree`) only when a rebuild no longer fits in the nightly run, like `clean.steam_review`.
 3. No `view`: the website reads every table many times a day.
 
-`order_by` starts with the key the readers filter on, usually `steam_app_id`, then the column they sort or range on (`(steam_app_id, creation_date)`).
+`order_by` starts with the key the readers filter on, usually `app_id`, then the column they sort or range on (`(app_id, review_date)`).
 
 Why: on a single small VPS, a table sorted by game serves a game page in milliseconds; any other sort key scans the whole table.

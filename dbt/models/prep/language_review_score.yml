@@ -26,25 +26,25 @@ models:
         data_tests:
           - not_null
 
-      - name: total_reviews
+      - name: nb_reviews
         description: Number of reviews of this game written in this language.
         data_tests:
           - not_null
 
-      - name: total_positive
+      - name: nb_positive_reviews
         description: >
           Number of positive reviews (voted_up) of this game in this language.
         data_tests:
           - not_null
 
-      - name: pct_positive
-        description: Share of total_positive over total_reviews, between 0 and 1.
+      - name: pct_positive_reviews
+        description: Share of nb_positive_reviews over nb_reviews, between 0 and 1.
         data_tests:
           - not_null
 
-      - name: pct_of_total
+      - name: pct_of_game_reviews
         description: >
-          Share of total_reviews over the game's total reviews (all languages
+          Share of nb_reviews over the game's total reviews (all languages
           combined), between 0 and 1.
         data_tests:
           - not_null

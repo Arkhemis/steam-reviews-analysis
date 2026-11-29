@@ -36,7 +36,7 @@ eligible_reviews AS (
                 AND app_id IN dlc
             )
         )
-        AND review_text_length_chars > {{ var('min_review_length', 20) }}
+        AND review_text_length > {{ var('min_review_length', 20) }}
         AND NOT is_generic
 
 ),

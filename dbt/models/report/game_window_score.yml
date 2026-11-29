@@ -13,12 +13,12 @@ models:
       expiry. The ranking only moves at the pipeline's pace: it belongs
       here, not in the website's query.
 
-      No volume threshold is applied: total_reviews is there for the
+      No volume threshold is applied: nb_reviews is there for the
       consumer to set its own, which is not the same over seven days as over
       a year.
 
       Bounds are anchored on the latest ingested date, not on today's date;
-      starts_on and ends_on carry them so the website can display them
+      start_date and end_date carry them so the website can display them
       rather than recompute them.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
@@ -49,12 +49,12 @@ models:
         data_tests:
           - not_null
 
-      - name: starts_on
+      - name: start_date
         description: First day included in the window.
         data_tests:
           - not_null
 
-      - name: ends_on
+      - name: end_date
         description: >
           Last day included in the window, i.e. the latest date present
           in game_review_trend_daily. Same for WEEK, MONTH and
@@ -64,18 +64,18 @@ models:
         data_tests:
           - not_null
 
-      - name: total_reviews
+      - name: nb_reviews
         description: Reviews received by the game during the window.
         data_tests:
           - not_null
 
-      - name: total_positive
+      - name: nb_positive_reviews
         description: Among them, those marked voted_up.
         data_tests:
           - not_null
 
-      - name: pct_positive
-        description: Share of total_positive over total_reviews, between 0 and 1.
+      - name: pct_positive_reviews
+        description: Share of nb_positive_reviews over nb_reviews, between 0 and 1.
         data_tests:
           - not_null
           - dbt_utils.accepted_range:

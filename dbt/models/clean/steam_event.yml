@@ -9,10 +9,10 @@ models:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns:
-              - steam_app_id
+              - app_id
               - gid
     columns:
-      - name: steam_app_id
+      - name: app_id
         description: ID of the Steam application concerned.
         data_tests:
           - not_null

@@ -84,7 +84,7 @@ models:
         codec: ZSTD(3)
         description: Free text of the review.
 
-      - name: review_text_length_chars
+      - name: review_text_length
         data_type: "Nullable(UInt32)"
         description: >
           Length of review_text in characters (NULL if the review has no

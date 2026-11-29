@@ -3,8 +3,8 @@
 -- Several Microsoft Store products per game (editions, bundles, Xbox One/Series…): average weighted by rating count.
 SELECT
     i.igdb_id AS igdb_id,
-    round(sum(r.average_rating * r.rating_count) / sum(r.rating_count), 2) AS xbox_average_rating,
-    sum(r.rating_count) AS xbox_rating_count,
+    round(sum(r.average_rating * r.rating_count) / sum(r.rating_count), 2) AS avg_xbox_rating,
+    sum(r.rating_count) AS nb_xbox_ratings,
     arraySort(groupUniqArrayArray(r.platforms)) AS xbox_platforms,
     argMax(product_id, r.rating_count) AS xbox_product_id
 

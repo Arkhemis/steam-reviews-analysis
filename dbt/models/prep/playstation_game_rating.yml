@@ -8,9 +8,9 @@ models:
         data_tests:
           - unique
           - not_null
-      - name: playstation_average_rating
+      - name: avg_playstation_rating
         description: Average rating out of 5, weighted by each concept's number of ratings.
-      - name: playstation_rating_count
+      - name: nb_playstation_ratings
         description: Number of ratings, across all concepts.
       - name: playstation_platforms
         description: Platforms covered by these ratings (PS4, PS5…). A cross-gen concept has a single rating for both.

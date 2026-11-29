@@ -16,7 +16,7 @@ Human setup (Docker Compose, uv, `.env`) is in [README.md](README.md).
 
 ## Safety and cost guardrails
 
-- ⚠️ **The VPS is small (8 GB, shared with Dagster and the website)**: ClickHouse is capped at ~3.5 GB. A heavy query or rebuild slows the website down or runs out of memory. Filter by game (`app_id` in raw, `steam_app_id` from clean onwards) when exploring; profile a whole table only when a rule asks for it (S15), one query at a time.
+- ⚠️ **The VPS is small (8 GB, shared with Dagster and the website)**: ClickHouse is capped at ~3.5 GB. A heavy query or rebuild slows the website down or runs out of memory. Filter by `app_id` when exploring; profile a whole table only when a rule asks for it (S15), one query at a time.
 - ⚠️ **Never run a full refresh of `clean.steam_review` (~180 M raw rows) or the ingestion assets (backfill, census) by hand** — hours of work, and the Steam API is rate-limited. Use the Dagster jobs (`dbt_full_refresh`, `steam_events_full_refresh`) once the user agrees.
 - ⚠️ **A push to `main` deploys to prod**: `deploy.yml` redeploys the VPS, then runs the modified dbt models and their downstream. Work on a branch, open a PR, and push with an explicit refspec (`git push -u origin HEAD:refs/heads/<branch>`), never a bare `git push` that could target `main`.
 

@@ -33,24 +33,20 @@ SELECT
     g.is_available,
     ifNull(grc.is_delisted, false) AS is_delisted,
 
-    grc.nb_reviews AS total_reviews,
-    round(
-        100 * grc.nb_positive_reviews
-        / nullIf(grc.nb_reviews, 0),
-        1
-    ) AS pct_positive_reviews,
+    grc.nb_reviews,
+    round(grc.nb_positive_reviews / nullIf(grc.nb_reviews, 0), 4) AS pct_positive_reviews,
     grc.review_score,
 
     review_agg.median_playtime_forever_minutes,
-    round(100 * review_agg.pct_primarily_steam_deck, 1) AS pct_primarily_steam_deck,
-    round(100 * review_agg.pct_refunded, 1) AS pct_refunded,
+    round(review_agg.pct_steam_deck_reviews, 4) AS pct_steam_deck_reviews,
+    round(review_agg.pct_refunded_reviews, 4) AS pct_refunded_reviews,
 
-    psn.playstation_average_rating,
-    psn.playstation_rating_count,
+    psn.avg_playstation_rating,
+    psn.nb_playstation_ratings,
     psn.playstation_platforms,
     psn.playstation_concept_id,
-    xbox.xbox_average_rating,
-    xbox.xbox_rating_count,
+    xbox.avg_xbox_rating,
+    xbox.nb_xbox_ratings,
     xbox.xbox_platforms,
     xbox.xbox_product_id
 

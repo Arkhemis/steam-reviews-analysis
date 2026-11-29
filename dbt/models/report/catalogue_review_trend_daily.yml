@@ -24,30 +24,30 @@ models:
         data_tests:
           - not_null
 
-      - name: games_reviewed
+      - name: nb_reviewed_games
         description: >
           Number of games that received at least one review that day. Counts
           games, not reviews: two games with a thousand reviews each make 2.
         data_tests:
           - not_null
 
-      - name: total_reviews
+      - name: nb_reviews
         description: Number of reviews created that day, all games combined.
         data_tests:
           - not_null
 
-      - name: total_positive
+      - name: nb_positive_reviews
         description: Among them, those marked voted_up.
         data_tests:
           - not_null
 
-      - name: total_negative
+      - name: nb_negative_reviews
         description: Among them, those marked voted_up = false.
         data_tests:
           - not_null
 
-      - name: pct_positive
-        description: Share of total_positive over total_reviews, between 0 and 1.
+      - name: pct_positive_reviews
+        description: Share of nb_positive_reviews over nb_reviews, between 0 and 1.
         data_tests:
           - not_null
           - dbt_utils.accepted_range:

@@ -24,7 +24,7 @@ models:
         data_tests:
           - not_null
 
-      - name: started_on
+      - name: start_date
         description: >
           Event publication day, derived from started_at. It is the key for
           matching against game_review_trend_daily.review_date.
@@ -64,13 +64,13 @@ models:
         description: >
           Announcement body, in raw BBCode. It has not been cleaned yet.
 
-      - name: votes_up
+      - name: nb_votes_up
         description: Upvotes on the announcement.
 
-      - name: votes_down
+      - name: nb_votes_down
         description: Downvotes on the announcement.
 
-      - name: comment_count
+      - name: nb_comments
         description: Number of comments on the announcement.
 
       - name: image_urls

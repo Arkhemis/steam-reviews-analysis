@@ -24,9 +24,9 @@ SELECT
     s.author_avatar,
     s.author_profile_url,
     s.author_playtime_at_review_minutes,
-    s.author_last_play_ts AS author_last_play_ts,
+    s.author_last_play_ts,
 
-    s.creation_ts AS created_at
+    s.creation_ts
 
 FROM {{ ref('steam_review') }} AS s
 INNER JOIN {{ ref('review_highlight_pick') }} AS t

@@ -1,6 +1,5 @@
 -- full_refresh=false: rebuilding would double disk usage for the duration of the build.
 -- final = 0: this table's deduplication is enough.
--- exception N6: app_id is a sort key column, which ClickHouse cannot rename, and the table is too large to rebuild.
 -- max_memory_usage = 0: the query's counter overestimates; max_server_memory_usage remains the safeguard.
 {{ config(
     materialized='incremental',

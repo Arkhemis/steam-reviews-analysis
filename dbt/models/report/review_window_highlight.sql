@@ -7,15 +7,15 @@ windows AS (
 
     SELECT
         'WEEK' AS window_name,
-        latest - 6 AS starts_on,
-        latest AS ends_on
+        latest - 6 AS start_date,
+        latest AS end_date
 
     UNION ALL
 
     SELECT
         'MONTH' AS window_name,
-        latest - 29 AS starts_on,
-        latest AS ends_on
+        latest - 29 AS start_date,
+        latest AS end_date
 
 ),
 
@@ -34,7 +34,7 @@ recent_reviews AS (
     FROM {{ ref('steam_review') }}
     WHERE
         creation_ts >= latest - 29
-        AND review_text_length_chars > {{ var('min_review_length', 20) }}
+        AND review_text_length > {{ var('min_review_length', 20) }}
         AND NOT is_generic
         AND language IS NOT NULL
 
@@ -62,7 +62,7 @@ candidates AS (
     FROM recent_reviews AS r
     CROSS JOIN windows AS w
     WHERE
-        toDate(r.creation_ts) BETWEEN w.starts_on AND w.ends_on
+        toDate(r.creation_ts) BETWEEN w.start_date AND w.end_date
         AND (
             (r.category = 'FUNNY' AND r.nb_votes_funny > 0)
             OR (r.category = 'HELPFUL' AND r.nb_votes_up > 0)
@@ -142,22 +142,22 @@ SELECT
     k.category,
     k.language,
     toInt32(k.rank) AS rank,
-    w.starts_on,
-    w.ends_on,
+    w.start_date,
+    w.end_date,
 
     r.recommendation_id AS recommendation_id,
     r.app_id AS app_id,
     r.review_text,
 
     r.voted_up,
-    r.nb_votes_up AS votes_up,
-    r.nb_votes_funny AS votes_funny,
+    r.nb_votes_up,
+    r.nb_votes_funny,
     r.weighted_vote_score,
 
     r.author_personaname,
     r.author_avatar,
     r.author_playtime_at_review_minutes,
-    r.creation_ts AS created_at
+    r.creation_ts
 
 FROM ranked AS k
 INNER JOIN windows AS w

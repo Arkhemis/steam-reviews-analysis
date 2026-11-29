@@ -61,7 +61,7 @@ SELECT
     *,
 
     -- Computed here so the text isn't read again downstream.
-    toNullable(toUInt32(lengthUTF8(review_text))) AS review_text_length_chars,
+    toNullable(toUInt32(lengthUTF8(review_text))) AS review_text_length,
     -- Checklist (✅ / ☐) or plain link.
     toBool(ifNull(match(review_text, '[✅☐]|^\\s*(?:https?://|www\\.)\\S+\\s*$'), false)) AS is_generic,
     toBool({{ has_profanity('review_text', 'language') }}) AS has_profanity

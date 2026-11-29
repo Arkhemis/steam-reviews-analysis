@@ -31,7 +31,7 @@ What each layer may do: see [layer-conventions.md](layer-conventions.md).
 | N3 | Lowercase `snake_case` | `review_window_highlight` |
 | N4 | Singular | `steam_review`, not ~~`steam_reviews`~~. |
 | N5 | Exact content | The name says exactly what the object contains, not its use (which can change). No filler word (`data`, `info`, `steam` when there is no ambiguity). ❌ `game` for a name ✅ `game_name`. ❌ `review_date` for the first day of a month ✅ `review_month`. Don't twist a name to avoid a reserved SQL word: `language` is fine. |
-| N6 | Same concept, same name | Before naming, look for the name already used for that concept in existing models and reuse it, with the same values: a Steam game is `steam_app_id` everywhere, not ~~`app_id`~~ in some models, which tells it apart from `igdb_id`. Never reuse a name already taken for another concept. From `clean` onwards, use the project's vocabulary, independent of the API's field names. |
+| N6 | Same concept, same name | Before naming, look for the name already used for that concept in existing models and reuse it, with the same values: a Steam game is `app_id` everywhere, not ~~`steam_app_id`~~ in some models. Exception: `game_detail`, `game_review_count`, `igdb_game`, `steam_review_agg` and `game_stats` keep `steam_app_id`, which the website reads. Never reuse a name already taken for another concept. From `clean` onwards, use the project's vocabulary, independent of the API's field names. |
 
 ---
 
@@ -41,7 +41,7 @@ What each layer may do: see [layer-conventions.md](layer-conventions.md).
 | :--- | :--- | :--- |
 | N7 | Globally unique | A model name is unique across all databases: identifiable without its database. |
 | N8 | Business object | Name the business object, not a generic term: `game_event_highlight`, not ~~`event_ranking_output`~~. Event models keep the noun form, with no past participle: `steam_event`, not ~~`event_posted`~~. |
-| N9 | `_by_<dim>` | Suffix only with the dimension(s) that set the model apart within its family: `review_trend_daily`, `review_trend_by_language_daily`. Dimensions always present (`steam_app_id` in a per-game model) are not in the name. |
+| N9 | `_by_<dim>` | Suffix only with the dimension(s) that set the model apart within its family: `review_trend_daily`, `review_trend_by_language_daily`. Dimensions always present (`app_id` in a per-game model) are not in the name. |
 | N10 | Time aggregation | One suffix among `_hourly`, `_daily`, `_weekly`, `_monthly`, `_yearly`, after the dimensions: `game_review_trend_daily`. |
 
 ---
@@ -63,24 +63,24 @@ What each layer may do: see [layer-conventions.md](layer-conventions.md).
 | N14 | Counts: `nb_<objects>` | Never ~~`_count`~~, ~~`count_`~~ or ~~`total_`~~. ❌ `total_reviews`, `comment_count`, `votes_up` ✅ `nb_reviews`, `nb_comments`, `nb_votes_up`. A filtered count names its filter: `nb_positive_reviews`. |
 | N15 | Aggregation prefix | In an aggregation table where every column is a sum, no `sum_` prefix. Otherwise, prefix with the function: `sum_`, `avg_`, `median_`, `min_`, `max_` (`avg_playstation_rating`, `median_playtime_minutes`). |
 | N16 | Ratios: `pct_`, a fraction | A ratio is a fraction between 0 and 1 (`0.25` = 25 %) in a `pct_<what>` column, in every layer: `pct_positive_reviews`, `pct_refunded_reviews`. Never multiplied by 100; formatting as a percentage is the website's job. |
-| N17 | Units in the name | A duration or size carries its unit: `playtime_minutes`, `review_text_length_chars`. |
+| N17 | Units in the name | A duration carries its unit: `playtime_minutes`. |
 
 ### N18 — Time columns are named `<event>_<granularity>`
 
-The suffix gives the granularity and the type.
+The suffix gives the granularity and the type. Inside an object's own table, the event is enough (`creation_ts` in `steam_review`); in an aggregate, name the object instead, to keep the context: `review_date`, not ~~`creation_date`~~, in `game_review_trend_daily`.
 
 | Suffix | Granularity | Type | Example |
 | :--- | :--- | :--- | :--- |
 | `_ts` | Instant | `DateTime('UTC')` | `creation_ts` |
 | `_hour` | Hour | `DateTime` truncated to the hour | `creation_hour` |
-| `_date` | Day | `Date` | `creation_date` |
-| `_week`, `_month`, `_quarter`, `_year` | Period | `Date`, first day of the period | `creation_month` = `2026-11-01` |
+| `_date` | Day | `Date` | `review_date` |
+| `_week`, `_month`, `_quarter`, `_year` | Period | `Date`, first day of the period | `review_month` = `2026-11-01` |
 | `_month_number`, `_year_number`… | Extracted component | `UInt8` / `UInt16` | `creation_month_number` = `11` |
 
-- A period never takes the `_date` suffix and always keeps its event. ❌ `review_date` for a month, `month`, `period_month`, `month_start` ✅ `creation_month`
+- A period never takes the `_date` suffix and always keeps its event. ❌ `review_date` for a month, `month`, `period_month`, `month_start` ✅ `review_month`
 - A window's bounds are dates: `start_date`, `end_date`, not ~~`starts_on`~~.
-- Compute a period from the date, not from the timestamp or with `formatDateTime`. ✅ `toStartOfMonth(creation_date)`
-- Weeks are ISO weeks, starting on Monday. ✅ `toMonday(creation_date)`
+- Compute a period from the date, not from the timestamp or with `formatDateTime`. ✅ `toStartOfMonth(review_date)`
+- Weeks are ISO weeks, starting on Monday. ✅ `toMonday(review_date)`
 - UTC by default (S13). Any other timezone is added to the name: `creation_date_pt`.
 
 ---

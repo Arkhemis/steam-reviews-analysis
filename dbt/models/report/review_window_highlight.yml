@@ -53,8 +53,8 @@ models:
       - name: category
         description: >
           Podium the review belongs to. FUNNY ranks by "funny" votes
-          (votes_funny), then votes_up; HELPFUL ranks by Steam's weighted
-          score (weighted_vote_score), then votes_up. The review ID breaks
+          (nb_votes_funny), then nb_votes_up; HELPFUL ranks by Steam's weighted
+          score (weighted_vote_score), then nb_votes_up. The review ID breaks
           any remaining ties.
         data_tests:
           - not_null
@@ -81,12 +81,12 @@ models:
                 min_value: 1
                 max_value: "{{ var('top_n_window_reviews', 5) }}"
 
-      - name: starts_on
+      - name: start_date
         description: First day included in the window.
         data_tests:
           - not_null
 
-      - name: ends_on
+      - name: end_date
         description: >
           Last day included in the window, i.e. the latest date present
           in game_review_trend_daily.
@@ -109,12 +109,12 @@ models:
       - name: voted_up
         description: True if the review is positive (recommended), false otherwise.
 
-      - name: votes_up
+      - name: nb_votes_up
         description: >
           Number of "helpful" votes received by the review. Strictly positive on
           the helpful podium.
 
-      - name: votes_funny
+      - name: nb_votes_funny
         description: >
           Number of "funny" votes received by the review. Strictly positive on
           the funny podium: the negative values clean inherits from the
@@ -132,9 +132,9 @@ models:
       - name: author_playtime_at_review_minutes
         description: Author's playtime at the time of the review, in minutes.
 
-      - name: created_at
+      - name: creation_ts
         description: >
           Review creation timestamp. Its date always falls between
-          starts_on and ends_on.
+          start_date and end_date.
         data_tests:
           - not_null
