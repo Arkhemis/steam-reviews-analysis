@@ -33,10 +33,10 @@ SELECT
     g.is_available,
     ifNull(grc.is_delisted, false) AS is_delisted,
 
-    grc.total_reviews,
+    grc.nb_reviews AS total_reviews,
     round(
-        100 * grc.total_positive
-        / nullIf(grc.total_reviews, 0),
+        100 * grc.nb_positive_reviews
+        / nullIf(grc.nb_reviews, 0),
         1
     ) AS pct_positive_reviews,
     grc.review_score,

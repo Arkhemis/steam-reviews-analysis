@@ -16,18 +16,18 @@ SELECT
     s.language,
 
     s.voted_up,
-    s.votes_up,
-    s.votes_funny,
+    s.nb_votes_up,
+    s.nb_votes_funny,
     s.weighted_vote_score,
 
     s.author_personaname,
     s.author_avatar,
     s.author_profile_url,
     s.author_playtime_at_review_minutes,
-    s.author_last_played_at,
+    s.author_last_play_ts AS author_last_play_ts,
 
-    s.created_at
+    s.creation_ts AS created_at
 
 FROM {{ ref('steam_review') }} AS s
 INNER JOIN {{ ref('review_highlight_pick') }} AS t
-    USING (app_id, recommendation_id, updated_at)
+    USING (app_id, recommendation_id, update_ts)

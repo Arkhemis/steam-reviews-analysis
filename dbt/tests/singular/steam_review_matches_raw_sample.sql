@@ -21,7 +21,7 @@
         SELECT
             app_id,
             recommendation_id,
-            toDateTime(max(timestamp_updated), 'UTC') AS updated_at
+            toDateTime(max(timestamp_updated), 'UTC') AS update_ts
         FROM {{ source('raw', 'steam_reviews') }}
         WHERE app_id IN ({{ app_ids or 'NULL' }})
         GROUP BY app_id, recommendation_id
@@ -33,7 +33,7 @@
         SELECT
             app_id,
             recommendation_id,
-            updated_at
+            update_ts
         FROM {{ ref('steam_review') }}
         WHERE app_id IN ({{ app_ids or 'NULL' }})
 

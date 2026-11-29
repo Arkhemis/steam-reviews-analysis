@@ -26,20 +26,20 @@ recent_reviews AS (
         recommendation_id,
         app_id,
         language,
-        votes_up,
-        votes_funny,
+        nb_votes_up,
+        nb_votes_funny,
         weighted_vote_score,
-        created_at,
+        creation_ts,
         arrayJoin(['FUNNY', 'HELPFUL']) AS category
     FROM {{ ref('steam_review') }}
     WHERE
-        created_at >= latest - 29
-        AND review_text_length > {{ var('min_review_length', 20) }}
+        creation_ts >= latest - 29
+        AND review_text_length_chars > {{ var('min_review_length', 20) }}
         AND NOT is_generic
         AND language IS NOT NULL
 
-        -- Also discards negative votes_funny (uint32 from the API).
-        AND (votes_funny > 0 OR votes_up > 0)
+        -- Also discards negative nb_votes_funny (uint32 from the API).
+        AND (nb_votes_funny > 0 OR nb_votes_up > 0)
 
 ),
 
@@ -51,21 +51,21 @@ candidates AS (
         r.language AS language,
         r.app_id AS app_id,
         r.recommendation_id AS recommendation_id,
-        r.votes_up AS votes_up,
+        r.nb_votes_up AS nb_votes_up,
 
         if(
             r.category = 'FUNNY',
-            toDecimal128(r.votes_funny, 20),
+            toDecimal128(r.nb_votes_funny, 20),
             r.weighted_vote_score
         ) AS primary_score
 
     FROM recent_reviews AS r
     CROSS JOIN windows AS w
     WHERE
-        toDate(r.created_at) BETWEEN w.starts_on AND w.ends_on
+        toDate(r.creation_ts) BETWEEN w.starts_on AND w.ends_on
         AND (
-            (r.category = 'FUNNY' AND r.votes_funny > 0)
-            OR (r.category = 'HELPFUL' AND r.votes_up > 0)
+            (r.category = 'FUNNY' AND r.nb_votes_funny > 0)
+            OR (r.category = 'HELPFUL' AND r.nb_votes_up > 0)
         )
 
 ),
@@ -79,13 +79,13 @@ best_per_game AS (
         language,
         app_id,
         recommendation_id,
-        votes_up,
+        nb_votes_up,
         primary_score
     FROM candidates
     QUALIFY
         row_number() OVER (
             PARTITION BY window_name, category, language, app_id
-            ORDER BY primary_score DESC, votes_up DESC, recommendation_id ASC
+            ORDER BY primary_score DESC, nb_votes_up DESC, recommendation_id ASC
         ) = 1
 
 ),
@@ -100,7 +100,7 @@ ranked AS (
         recommendation_id,
         row_number() OVER (
             PARTITION BY window_name, category, language
-            ORDER BY primary_score DESC, votes_up DESC, recommendation_id ASC
+            ORDER BY primary_score DESC, nb_votes_up DESC, recommendation_id ASC
         ) AS rank
     FROM best_per_game
     QUALIFY rank <= {{ var('top_n_window_reviews', 5) }}
@@ -124,13 +124,13 @@ winners AS (
         app_id,
         review_text,
         voted_up,
-        votes_up,
-        votes_funny,
+        nb_votes_up,
+        nb_votes_funny,
         weighted_vote_score,
         author_personaname,
         author_avatar,
         author_playtime_at_review_minutes,
-        created_at
+        creation_ts
     FROM {{ ref('steam_review') }}
     WHERE
         (app_id, recommendation_id) IN winner_keys
@@ -150,14 +150,14 @@ SELECT
     r.review_text,
 
     r.voted_up,
-    r.votes_up,
-    r.votes_funny,
+    r.nb_votes_up AS votes_up,
+    r.nb_votes_funny AS votes_funny,
     r.weighted_vote_score,
 
     r.author_personaname,
     r.author_avatar,
     r.author_playtime_at_review_minutes,
-    r.created_at
+    r.creation_ts AS created_at
 
 FROM ranked AS k
 INNER JOIN windows AS w

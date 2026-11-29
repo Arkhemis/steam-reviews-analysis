@@ -19,11 +19,11 @@ eligible_reviews AS (
     SELECT
         recommendation_id,
         app_id,
-        updated_at,
+        update_ts,
         language,
         voted_up,
-        votes_up,
-        votes_funny,
+        nb_votes_up,
+        nb_votes_funny,
         weighted_vote_score,
         has_profanity
     FROM {{ ref('steam_review') }}
@@ -36,7 +36,7 @@ eligible_reviews AS (
                 AND app_id IN dlc
             )
         )
-        AND review_text_length > {{ var('min_review_length', 20) }}
+        AND review_text_length_chars > {{ var('min_review_length', 20) }}
         AND NOT is_generic
 
 ),
@@ -46,14 +46,14 @@ ranked AS (
     SELECT
         recommendation_id,
         app_id,
-        updated_at,
+        update_ts,
         language,
         voted_up,
-        votes_funny,
+        nb_votes_funny,
         has_profanity,
         row_number() OVER (
             PARTITION BY app_id, voted_up, language
-            ORDER BY weighted_vote_score DESC, votes_up DESC, recommendation_id ASC
+            ORDER BY weighted_vote_score DESC, nb_votes_up DESC, recommendation_id ASC
         ) AS rank_in_game
     FROM eligible_reviews
 
@@ -65,19 +65,19 @@ crude AS (
     SELECT
         recommendation_id,
         app_id,
-        updated_at,
+        update_ts,
         language,
         voted_up,
-        votes_funny,
+        nb_votes_funny,
         rank_in_game,
         rank_in_game > {{ var('top_n_reviews', 30) }} AND has_profanity AS is_crude_candidate,
         row_number() OVER (
             PARTITION BY app_id, voted_up, language, is_crude_candidate
-            ORDER BY votes_funny DESC, rank_in_game ASC
+            ORDER BY nb_votes_funny DESC, rank_in_game ASC
         ) AS crude_rank,
         is_crude_candidate AND crude_rank <= {{ var('top_crude_reviews', 10) }} AS is_crude
     FROM ranked
-    WHERE rank_in_game <= {{ var('top_n_reviews', 30) }} OR has_profanity OR votes_funny > 0
+    WHERE rank_in_game <= {{ var('top_n_reviews', 30) }} OR has_profanity OR nb_votes_funny > 0
 
 ),
 
@@ -87,14 +87,14 @@ funny AS (
     SELECT
         recommendation_id,
         app_id,
-        updated_at,
+        update_ts,
         rank_in_game,
         is_crude,
-        rank_in_game > {{ var('top_n_reviews', 30) }} AND votes_funny > 0 AND NOT is_crude
+        rank_in_game > {{ var('top_n_reviews', 30) }} AND nb_votes_funny > 0 AND NOT is_crude
             AS is_funny_candidate,
         row_number() OVER (
             PARTITION BY app_id, voted_up, language, is_funny_candidate
-            ORDER BY votes_funny DESC, rank_in_game ASC
+            ORDER BY nb_votes_funny DESC, rank_in_game ASC
         ) AS funny_rank,
         is_funny_candidate AND funny_rank <= {{ var('top_funny_reviews', 10) }} AS is_funny
     FROM crude
@@ -105,7 +105,7 @@ funny AS (
 SELECT
     recommendation_id,
     app_id,
-    updated_at,
+    update_ts,
     rank_in_game,
     multiIf(
         rank_in_game <= {{ var('top_n_reviews', 30) }}, 'USEFUL',

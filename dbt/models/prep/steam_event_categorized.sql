@@ -2,9 +2,9 @@
 
 SELECT
 
-    e.app_id,
+    e.steam_app_id AS app_id,
     e.gid,
-    toDate(e.started_at) AS started_on,
+    toDate(e.start_ts) AS started_on,
     CASE
         WHEN e.event_type IN (28, 1) THEN 'NEWS'
         WHEN e.event_type IN (12, 13, 14) THEN 'UPDATE'
@@ -20,9 +20,9 @@ SELECT
     END AS event_category,
     e.headline,
     e.announcement_text,
-    e.votes_up,
-    e.votes_down,
-    e.comment_count,
+    e.nb_votes_up AS votes_up,
+    e.nb_votes_down AS votes_down,
+    e.nb_comments AS comment_count,
 
     -- Steam replaces {STEAM_CLAN_IMAGE} with the root of its groups' CDN.
     arrayMap(

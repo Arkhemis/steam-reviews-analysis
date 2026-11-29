@@ -3,7 +3,7 @@
 
 SELECT
     app_id,
-    toDate(created_at) AS review_date,
+    toDate(creation_ts) AS review_date,
     count() AS total_reviews,
     countIf(voted_up) AS total_positive,
     countIf(NOT voted_up) AS total_negative,
