@@ -1,4 +1,4 @@
-{#- Le dimanche (UTC) ou avec --vars '{full_tests: true}' : les tests lourds tournent. -#}
+{#- On Sundays (UTC) or with --vars '{full_tests: true}': the heavy tests run. -#}
 {% macro is_weekly_test_run() %}
     {{ return(var('full_tests', false) or run_started_at.isoweekday() == 7) }}
 {% endmacro %}

@@ -13,7 +13,7 @@ WITH reviews AS (
 
 aggregated AS (
 
-    -- quantileExactInclusive interpole comme PERCENTILE_CONT.
+    -- quantileExactInclusive interpolates like PERCENTILE_CONT.
     SELECT
         app_id AS steam_app_id,
         quantileExactInclusive(0.5)(author_playtime_forever_minutes)  -- noqa: LT01

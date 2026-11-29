@@ -1,4 +1,4 @@
-# Overrides de production, à lancer avec :
+# Production overrides, to run with:
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 
 services:
@@ -9,7 +9,7 @@ services:
         target: /var/lib/clickhouse
         bind:
           create_host_path: false
-      # Sur le disque local, pas sur le volume : BACKUP ... TO File('...').
+      # On the local disk, not on the volume: BACKUP ... TO File('...').
       - /var/backups/clickhouse:/backups
       - ./deploy/clickhouse/config.d/steam.xml:/etc/clickhouse-server/config.d/steam.xml:ro
       - ./deploy/clickhouse/users.d/steam.xml:/etc/clickhouse-server/users.d/steam.xml:ro

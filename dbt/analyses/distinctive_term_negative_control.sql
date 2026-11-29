@@ -1,10 +1,10 @@
 /*
-    Contrôle négatif : deux moitiés aléatoires d'un même jeu, traitées comme
-    deux corpus. Elles parlent du même jeu, donc terms_retained doit valoir 0.
-    Sinon la statistique fabrique du signal à partir de bruit.
+    Negative control: two random halves of the same game, treated as
+    two corpora. They talk about the same game, so terms_retained must be 0.
+    Otherwise the statistic is producing signal out of noise.
 
-    Pas un test dbt : il exige sa propre tokenisation. À lancer à la main à
-    chaque révision de min_z_score, fdr_q ou min_lexeme_occurrences, avec
+    Not a dbt test: it needs its own tokenization. Run it by hand on
+    every revision of min_z_score, fdr_q or min_lexeme_occurrences, with
     SETTINGS allow_experimental_nlp_functions = 1 (stem()).
 */
 
@@ -40,7 +40,7 @@ eligible AS (
 
 halved AS (
 
-    -- Ordre de hachage : la parité du rang est un pile ou face.
+    -- Hash order: the parity of the rank is a coin flip.
     SELECT
         recommendation_id,
         app_id,

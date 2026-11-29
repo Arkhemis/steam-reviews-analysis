@@ -2,7 +2,7 @@ version: 2
 
 models:
   - name: igdb_game
-    description: Jeux IGDB réduits à leur édition Steam la plus reviewée.
+    description: IGDB games reduced to their most-reviewed Steam edition.
     columns:
       - name: igdb_id
         data_tests:

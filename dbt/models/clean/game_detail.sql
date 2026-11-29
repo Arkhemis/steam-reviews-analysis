@@ -2,7 +2,7 @@
 
 SELECT
     app_id AS steam_app_id,
-    nullIf(JSONExtractString(payload, 'name'), '') AS name,
+    nullIf(JSONExtractString(payload, 'name'), '') AS game_name,
 
     multiIf(
         type = 0, 'game',
@@ -14,12 +14,12 @@ SELECT
     ) AS app_type,
     JSONExtract(payload, 'related_items', 'parent_appid', 'Nullable(UInt32)') AS parent_steam_app_id,
 
-    -- success = 15 : app retirée du store, fiche vide
+    -- success = 15: app removed from the store, empty details
     CAST(JSONExtract(payload, 'success', 'Nullable(Int64)') = 1, 'Nullable(Bool)') AS is_available,
     JSONExtract(payload, 'visible', 'Nullable(Bool)') AS is_visible,
     ifNull(JSONExtract(payload, 'unlisted', 'Nullable(Bool)'), false) AS is_unlisted,
     ifNull(JSONExtract(payload, 'is_free', 'Nullable(Bool)'), false) AS is_free,
-    -- Steam n'envoie ces clés que lorsqu'elles valent true
+    -- Steam only sends these keys when they are true
     ifNull(JSONExtract(payload, 'is_early_access', 'Nullable(Bool)'), false) AS is_early_access,
     ifNull(JSONExtract(payload, 'is_coming_soon', 'Nullable(Bool)'), false) AS is_coming_soon,
 
@@ -31,7 +31,7 @@ SELECT
         2
     ) / 100 AS price_usd,
 
-    -- Date prévue, et non effective, quand is_coming_soon
+    -- Planned rather than actual date when is_coming_soon
     toDateTime(nullIf(JSONExtract(payload, 'release', 'steam_release_date', 'Nullable(Int64)'), 0), 'UTC')
         AS steam_release_date,
     toDateTime(nullIf(JSONExtract(payload, 'release', 'original_release_date', 'Nullable(Int64)'), 0), 'UTC')

@@ -1,4 +1,4 @@
--- Trié par (app_id, review_date) : le site lit un jeu à la fois.
+-- Sorted by (app_id, review_date): the site reads one game at a time.
 {{ config(order_by='(app_id, review_date)') }}
 
 SELECT

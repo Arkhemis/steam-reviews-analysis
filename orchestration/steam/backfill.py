@@ -21,12 +21,12 @@ HEAVY_REVIEW_THRESHOLD = 10000
 HEAVY_PAGE_FLUSH_INTERVAL = 1000
 
 
-# Le total recensé inclut des reviews que le listing ne sert jamais (~11 % sur les jeux chinois).
+# The census total includes reviews the listing never serves (~11% on Chinese games).
 STOP_TOLERANCE_RATIO = 0.15
 STOP_TOLERANCE_MIN = 50
 STOP_MAX_RETRIES = 6
 STOP_BACKOFF_BASE_SECONDS = 5.0
-# Relances de la page 1 quand Steam omet son query_summary.
+# Retries of page 1 when Steam omits its query_summary.
 SUMMARY_RETRIES = 2
 
 
@@ -48,7 +48,7 @@ REVIEW_COLUMNS = [
     "timestamp_updated",
 ]
 
-# Les SET lisent tous les valeurs d'avant l'UPDATE.
+# The SETs all read the values from before the UPDATE.
 MARK_BACKFILLED_SQL = """
 UPDATE steam_review_counts
 SET last_backfill_at = now64(6),
@@ -66,7 +66,7 @@ WHERE app_id IN {ids:Array(UInt32)}
 def mark_backfilled(
     clickhouse: ClickHouseResource, marks: list[tuple[int, int, int]]
 ) -> None:
-    """Marque les jeux backfillés : (app_id, reviews chargées, max timestamp_updated)."""
+    """Marks games as backfilled: (app_id, reviews loaded, max timestamp_updated)."""
     if not marks:
         return
     ids, fetched, max_ts = zip(*marks)
@@ -83,14 +83,14 @@ def insert_reviews(clickhouse: ClickHouseResource, rows: list[tuple]) -> None:
 def fetch_first_page(
     steam: SteamResource, app_id: int
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-    """Rejoue la page 1 quand Steam omet le query_summary, sans quoi pas de garde-fou d'arrêt."""
+    """Replays page 1 when Steam omits the query_summary, otherwise there is no stop safeguard."""
     for _ in range(SUMMARY_RETRIES + 1):
         review_page = steam.get_all_reviews(app_id, cursor="*", language="all")
         summary = review_page.get("query_summary") or {}
         if summary.get("total_reviews") is not None:
             return review_page, summary
     get_dagster_logger().warning(
-        f"app_id={app_id}: page 1 sans query_summary après {SUMMARY_RETRIES} relances"
+        f"app_id={app_id}: page 1 without query_summary after {SUMMARY_RETRIES} retries"
     )
     return review_page, None
 
@@ -100,7 +100,7 @@ CENSUS_BATCH_SIZE = 100
 
 
 class ReviewPages:
-    """Rejoue le même curseur tant qu'un signal de fin laisse un écart au total > `stop_tolerance`."""
+    """Replays the same cursor as long as an end signal leaves a gap to the total > `stop_tolerance`."""
 
     def __init__(
         self, steam: SteamResource, app_id: int, total_reviews: int | None
@@ -139,16 +139,16 @@ class ReviewPages:
                     return
                 if stop_retries >= STOP_MAX_RETRIES:
                     logger.warning(
-                        f"app_id={app_id}: pagination abandonnée à {fetched}/{total_reviews} "
-                        f"reviews ({missing} manquantes) après {STOP_MAX_RETRIES} relances"
+                        f"app_id={app_id}: pagination abandoned at {fetched}/{total_reviews} "
+                        f"reviews ({missing} missing) after {STOP_MAX_RETRIES} retries"
                     )
                     return
                 stop_retries += 1
                 delay = STOP_BACKOFF_BASE_SECONDS * 2 ** (stop_retries - 1)
                 logger.warning(
-                    f"app_id={app_id}: fin prématurée à {fetched}/{total_reviews} reviews "
-                    f"({missing} manquantes) ; relance du même curseur "
-                    f"{stop_retries}/{STOP_MAX_RETRIES} dans {delay:.0f}s"
+                    f"app_id={app_id}: premature end at {fetched}/{total_reviews} reviews "
+                    f"({missing} missing); retrying the same cursor "
+                    f"{stop_retries}/{STOP_MAX_RETRIES} in {delay:.0f}s"
                 )
                 time.sleep(delay)
                 continue
@@ -186,7 +186,7 @@ def backfill_heavy_app_id(
     app_id: int,
     total_reviews: int | None,
 ) -> tuple[int, bool]:
-    """Renvoie (reviews chargées, backfill complet)."""
+    """Returns (reviews loaded, backfill complete)."""
     fetched = 0
     max_ts = 0
     pending_rows: list[tuple] = []
@@ -207,21 +207,21 @@ def backfill_heavy_app_id(
     total_reviews = pages.total_reviews
     if not pages.complete:
         context.log.warning(
-            f"[volumineux] app_id={app_id}: {fetched}/{total_reviews} reviews "
-            "seulement, last_backfill_at laissé NULL (sera retenté au prochain run)"
+            f"[heavy] app_id={app_id}: only {fetched}/{total_reviews} reviews, "
+            "last_backfill_at left NULL (will be retried on the next run)"
         )
         return fetched, False
 
-    # En dernier : un arrêt avant fait rejouer le jeu, et raw déduplique.
+    # Last: a stop before this makes the game replay, and raw deduplicates.
     mark_backfilled(clickhouse, [(app_id, fetched, max_ts)])
-    context.log.info(f"[volumineux] app_id={app_id}: {fetched} reviews chargées")
+    context.log.info(f"[heavy] app_id={app_id}: {fetched} reviews loaded")
     return fetched, True
 
 
 @asset(
     group_name="load",
     deps=["steam_review_counts"],
-    description="Backfill des reviews Steam (payload complet) -> raw.steam_reviews.",
+    description="Backfill of Steam reviews (full payload) -> raw.steam_reviews.",
 )
 def steam_reviews_backfill(
     context: AssetExecutionContext,
@@ -243,11 +243,11 @@ def steam_reviews_backfill(
 
     total = len(zero_ids) + len(light_apps) + len(heavy_apps)
     context.log.info(
-        f"Backfill de {total} jeux Steam : {len(zero_ids)} sans review "
-        f"(total_reviews=0, marqués sans appel API), {len(light_apps)} légers "
-        f"(lots de {CENSUS_BATCH_SIZE}, {CENSUS_WORKERS} workers) et "
-        f"{len(heavy_apps)} volumineux (> {HEAVY_REVIEW_THRESHOLD} reviews, "
-        f"traités un par un avec pagination streamée)"
+        f"Backfill of {total} Steam games: {len(zero_ids)} without reviews "
+        f"(total_reviews=0, marked without an API call), {len(light_apps)} light "
+        f"(batches of {CENSUS_BATCH_SIZE}, {CENSUS_WORKERS} workers) and "
+        f"{len(heavy_apps)} heavy (> {HEAVY_REVIEW_THRESHOLD} reviews, "
+        f"processed one by one with streamed pagination)"
     )
 
     loaded = 0
@@ -259,8 +259,8 @@ def steam_reviews_backfill(
         mark_backfilled(clickhouse, [(app_id, 0, 0) for app_id in zero_ids])
         backfilled += len(zero_ids)
         context.log.info(
-            f"[sans review] {len(zero_ids)} jeux marqués backfillés directement, "
-            "0 appel API."
+            f"[no reviews] {len(zero_ids)} games marked backfilled directly, "
+            "0 API calls."
         )
 
     with ThreadPoolExecutor(max_workers=CENSUS_WORKERS) as pool:
@@ -279,9 +279,9 @@ def steam_reviews_backfill(
                 if not pages.complete:
                     incomplete += 1
                     context.log.warning(
-                        f"[léger] app_id={app_id}: {len(app_reviews)}/{app_total} "
-                        "reviews seulement, ignoré et last_backfill_at laissé NULL "
-                        "(sera retenté au prochain run)"
+                        f"[light] app_id={app_id}: only {len(app_reviews)}/{app_total} "
+                        "reviews, skipped and last_backfill_at left NULL "
+                        "(will be retried on the next run)"
                     )
                     continue
                 batch_rows.extend(reviews_to_rows(app_id, app_reviews))
@@ -289,7 +289,7 @@ def steam_reviews_backfill(
                     (r["timestamp_updated"] for r in app_reviews), default=0
                 )
                 marks.append((app_id, len(app_reviews), app_max_ts))
-            # Marquage en dernier : un arrêt fait rejouer le lot.
+            # Marking last: a stop makes the batch replay.
             insert_reviews(clickhouse, batch_rows)
             mark_backfilled(clickhouse, marks)
             loaded += len(batch_rows)
@@ -298,14 +298,14 @@ def steam_reviews_backfill(
             rate = backfilled / elapsed if elapsed > 0 else 0
             eta_min = (total - backfilled) / rate / 60 if rate > 0 else float("inf")
             context.log.info(
-                f"[léger] Backfillé {backfilled}/{total} ({backfilled / total:.0%}) "
-                f"— {rate:.2f} jeux/s — {loaded} reviews chargées — ETA {eta_min:.0f} min"
+                f"[light] Backfilled {backfilled}/{total} ({backfilled / total:.0%}) "
+                f"— {rate:.2f} games/s — {loaded} reviews loaded — ETA {eta_min:.0f} min"
             )
             if batch_num % 10 == 0:
                 PAUSE_SECONDS = 120
                 context.log.info(
-                    f"Pause de {PAUSE_SECONDS}s après {batch_num} batches "
-                    f"({backfilled} jeux traités)."
+                    f"Pausing {PAUSE_SECONDS}s after {batch_num} batches "
+                    f"({backfilled} games processed)."
                 )
                 time.sleep(PAUSE_SECONDS)
 
@@ -322,8 +322,8 @@ def steam_reviews_backfill(
                 app_loaded, complete = future.result()
             except (httpx.HTTPError, SteamApiError, ValueError, ClickHouseError):
                 context.log.error(
-                    f"[volumineux] app_id={app_id}: échec, sera retenté au "
-                    "prochain run (last_backfill_at non mis à jour)"
+                    f"[heavy] app_id={app_id}: failed, will be retried on the "
+                    "next run (last_backfill_at not updated)"
                 )
                 continue
             loaded += app_loaded
@@ -335,15 +335,15 @@ def steam_reviews_backfill(
             rate = backfilled / elapsed if elapsed > 0 else 0
             eta_min = (total - backfilled) / rate / 60 if rate > 0 else float("inf")
             context.log.info(
-                f"[volumineux] Backfillé {backfilled}/{total} ({backfilled / total:.0%}) "
-                f"— {loaded} reviews chargées — ETA {eta_min:.0f} min"
+                f"[heavy] Backfilled {backfilled}/{total} ({backfilled / total:.0%}) "
+                f"— {loaded} reviews loaded — ETA {eta_min:.0f} min"
             )
 
     if incomplete:
         context.log.warning(
-            f"{incomplete} jeux laissés incomplets (pagination Steam arrêtée trop "
-            "tôt malgré les relances) : non marqués, ils seront repris au "
-            "prochain run."
+            f"{incomplete} games left incomplete (Steam pagination stopped too "
+            "early despite retries): not marked, they will be picked up on the "
+            "next run."
         )
 
     return MaterializeResult(

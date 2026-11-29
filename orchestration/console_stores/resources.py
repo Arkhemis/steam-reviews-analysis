@@ -1,4 +1,4 @@
-"""Notes des joueurs du PS Store et du Microsoft Store."""
+"""Player ratings from the PS Store and the Microsoft Store."""
 
 import json
 import re
@@ -37,7 +37,7 @@ transient_retry = retry(
 def playstation_rating_from_page(
     html: str, concept_id: str
 ) -> tuple[float, int, list[str]] | None:
-    """Note et plateformes du produit par défaut du concept, lues dans le cache Apollo des widgets."""
+    """Rating and platforms of the concept's default product, read from the widgets' Apollo cache."""
     rating = None
     platforms: list[str] = []
     for match in WIDGET_DATA.finditer(html):
@@ -113,7 +113,7 @@ class ConsoleStoreResource(ConfigurableResource):
         resp = self._client.get(
             f"https://store.playstation.com/en-us/concept/{concept_id}"
         )
-        # Concept retiré : redirection vers une page d'erreur.
+        # Concept removed: redirect to an error page.
         if resp.is_redirect:
             return None
         resp.raise_for_status()

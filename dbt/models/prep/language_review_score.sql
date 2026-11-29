@@ -1,4 +1,4 @@
--- Le site lit ce modèle une fiche de jeu à la fois : trié par app_id.
+-- The site reads this model one game page at a time: sorted by app_id.
 {{ config(order_by='(app_id, language)') }}
 
 WITH by_language AS (

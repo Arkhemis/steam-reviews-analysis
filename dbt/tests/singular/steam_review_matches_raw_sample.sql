@@ -1,4 +1,4 @@
--- Sur 20 jeux tirés au sort, clean garde la dernière version de chaque review de raw.
+-- Over 20 randomly drawn games, clean keeps the latest version of each review from raw.
 -- depends_on: {{ ref('steam_review') }}, {{ source('raw', 'steam_reviews') }}, {{ source('raw', 'steam_review_counts') }}
 {{ config(
     tags=['weekly'],

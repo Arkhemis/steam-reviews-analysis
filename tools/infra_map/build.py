@@ -1,4 +1,4 @@
-"""Génère data.json (infra, lignage, orchestration) depuis le code."""
+"""Generates data.json (infra, lineage, orchestration) from the code."""
 
 import ast
 import inspect
@@ -15,7 +15,7 @@ REPO = HERE.parents[1]
 WEBSITE = REPO.parent / "steam-reviews-website"
 sys.path.insert(0, str(REPO))
 
-# Factices : exigées au chargement des définitions, jamais utilisées.
+# Dummies: required when loading the definitions, never used.
 for var in (
     "CLICKHOUSE_HOST",
     "CLICKHOUSE_USER",
@@ -79,7 +79,7 @@ def read(path: Path) -> str:
 
 
 def module_constants(source: str) -> list[dict]:
-    """Constantes de module en MAJUSCULES : seuils, SQL, tailles de lot."""
+    """UPPERCASE module constants: thresholds, SQL, batch sizes."""
     out = []
     for node in ast.parse(source).body:
         if not isinstance(node, ast.Assign) or len(node.targets) != 1:
@@ -105,7 +105,7 @@ def module_constants(source: str) -> list[dict]:
 
 
 def sql_tables(source: str, known: set[str]) -> tuple[set[str], set[str]]:
-    """Tables raw lues et écrites : le SQL des chargeurs ne nomme pas la base."""
+    """Raw tables read and written: the loaders' SQL does not name the database."""
     name = r"(?:raw\.)?(\w+)"
     reads = set(re.findall(rf"\b(?:FROM|JOIN)\s+{name}", source))
     writes = set(re.findall(rf"\b(?:INSERT INTO|UPDATE|DELETE FROM)\s+{name}", source))
@@ -117,7 +117,7 @@ def sql_tables(source: str, known: set[str]) -> tuple[set[str], set[str]]:
 
 
 def split_column(line: str) -> tuple[str, str] | None:
-    """(nom, type) d'une ligne de colonne ; le type peut imbriquer des parenthèses."""
+    """(name, type) of a column line; the type may nest parentheses."""
     m = re.match(r"(\w+)\s+(.*)", line)
     if not m:
         return None
@@ -131,7 +131,7 @@ def split_column(line: str) -> tuple[str, str] | None:
 
 
 # ---------------------------------------------------------------------------
-# ClickHouse : tables raw depuis db/clickhouse/init.sql
+# ClickHouse: raw tables from db/clickhouse/init.sql
 # ---------------------------------------------------------------------------
 INIT_SQL = "db/clickhouse/init.sql"
 
@@ -271,7 +271,7 @@ def load_orchestration():
                     module_src,
                 )
             )
-            # L'incrémental passe par fetch_first_page du backfill.
+            # The incremental goes through the backfill's fetch_first_page.
             if "fetch_first_page" in module_src:
                 calls.add("get_all_reviews")
             item.update(
@@ -376,7 +376,7 @@ def load_orchestration():
 
 
 # ---------------------------------------------------------------------------
-# Déploiement : compose, Caddy, Dagster instance, CI/CD
+# Deployment: compose, Caddy, Dagster instance, CI/CD
 # ---------------------------------------------------------------------------
 def deep_merge(a: dict, b: dict) -> dict:
     out = dict(a)
@@ -476,7 +476,7 @@ def workflows() -> list[dict]:
 
 
 def website_consumers() -> list[dict]:
-    """Fichiers du site qui lisent une table de l'entrepôt."""
+    """Website files that read a warehouse table."""
     if not WEBSITE.exists():
         return []
     out = []
@@ -538,8 +538,8 @@ def main() -> None:
         json.dumps(data, ensure_ascii=False, indent=1, default=str)
     )
     print(
-        f"data.json : {len(assets)} assets, {len(data['tables'])} tables raw, {len(jobs)} jobs, "
-        f"{len(data['services'])} services, {len(web)} fichiers du site"
+        f"data.json: {len(assets)} assets, {len(data['tables'])} raw tables, {len(jobs)} jobs, "
+        f"{len(data['services'])} services, {len(web)} website files"
     )
 
 

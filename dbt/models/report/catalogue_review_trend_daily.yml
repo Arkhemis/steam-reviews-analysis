@@ -3,51 +3,51 @@ version: 2
 models:
   - name: catalogue_review_trend_daily
     description: >
-      Rollup global de game_review_trend_daily : une ligne par jour, tous jeux
-      confondus. Même rapport à game_review_trend_daily que
-      language_review_score_global à language_review_score.
+      Global rollup of game_review_trend_daily: one row per day, all games
+      combined. Same relationship to game_review_trend_daily as
+      language_review_score_global to language_review_score.
 
-      Existe pour le grain, pas pour la nouveauté : une courbe de sentiment du
-      catalogue ou un volume d'avis par jour se lisaient jusqu'ici en
-      réagrégeant douze mois de (jeu, jour) à chaque affichage — des centaines
-      de milliers de lignes pour en rendre 365. Ici, une ligne par jour, lue
-      dans une table triée par date.
+      It exists for the grain, not for novelty: a catalogue sentiment curve
+      or a daily review volume used to be read by re-aggregating twelve
+      months of (game, day) on every display — hundreds of thousands of
+      rows to render 365. Here, one row per day, read from a table sorted
+      by date.
 
-      Le grain est le jour de création de la review, pas celui de son édition :
-      il vient tel quel du modèle source.
+      The grain is the review's creation day, not its edit day: it comes
+      as is from the source model.
     data_tests:
       - unique:
           column_name: review_date
     columns:
       - name: review_date
-        description: Jour de création des reviews agrégées, en date locale UTC.
+        description: Creation day of the aggregated reviews, as a UTC date.
         data_tests:
           - not_null
 
       - name: games_reviewed
         description: >
-          Nombre de jeux ayant reçu au moins une review ce jour-là. Compte les
-          jeux, pas les reviews : deux jeux à mille reviews font 2.
+          Number of games that received at least one review that day. Counts
+          games, not reviews: two games with a thousand reviews each make 2.
         data_tests:
           - not_null
 
       - name: total_reviews
-        description: Nombre de reviews créées ce jour-là, tous jeux confondus.
+        description: Number of reviews created that day, all games combined.
         data_tests:
           - not_null
 
       - name: total_positive
-        description: Parmi elles, celles marquées voted_up.
+        description: Among them, those marked voted_up.
         data_tests:
           - not_null
 
       - name: total_negative
-        description: Parmi elles, celles marquées voted_up = false.
+        description: Among them, those marked voted_up = false.
         data_tests:
           - not_null
 
       - name: pct_positive
-        description: Part de total_positive sur total_reviews, entre 0 et 1.
+        description: Share of total_positive over total_reviews, between 0 and 1.
         data_tests:
           - not_null
           - dbt_utils.accepted_range:

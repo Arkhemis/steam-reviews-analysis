@@ -1,6 +1,6 @@
 {{ config(order_by='igdb_id') }}
 
--- Plusieurs concepts PS Store par jeu (concepts PS4 et PS5 distincts, remasters…) : moyenne pondérée par le nombre de notes.
+-- Several PS Store concepts per game (separate PS4 and PS5 concepts, remasters…): average weighted by rating count.
 SELECT
     i.igdb_id AS igdb_id,
     round(sum(r.average_rating * r.rating_count) / sum(r.rating_count), 2) AS playstation_average_rating,

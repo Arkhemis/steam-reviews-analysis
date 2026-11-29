@@ -1,5 +1,5 @@
-# Le build régénère dbt_packages/ et target/ ; les copier depuis l'hôte y
-# ferait entrer des artefacts périmés.
+# The build regenerates dbt_packages/ and target/; copying them from the host
+# would bring in stale artifacts.
 .git
 .env
 .venv

@@ -21,6 +21,6 @@ website.txt
 package-lock.concurrent-update-lock
 superpowers/
 
-# Carte de l'infra : régénérée à chaque lancement de tools/infra_map/serve.py
+# Infra map: regenerated on every run of tools/infra_map/serve.py
 tools/infra_map/data.json
 perso_tests/

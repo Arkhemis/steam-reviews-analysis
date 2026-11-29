@@ -1,4 +1,4 @@
-"""Sélection des jeux de l'incrémental, jouée sur un vrai ClickHouse."""
+"""Selection of the incremental's games, run against a real ClickHouse."""
 
 from datetime import UTC, datetime
 
@@ -61,7 +61,7 @@ def test_ignores_game_never_probed(clickhouse: ClickHouseResource) -> None:
 
 
 def test_ignores_game_not_backfilled_yet(clickhouse: ClickHouseResource) -> None:
-    """Le backfill garde la main sur les jeux qu'il n'a pas encore traités."""
+    """The backfill keeps control over the games it hasn't processed yet."""
     insert_census_row(
         clickhouse, 10, latest_timestamp_updated=1_800_000_000, backfilled=False
     )
@@ -72,7 +72,7 @@ def test_ignores_game_not_backfilled_yet(clickhouse: ClickHouseResource) -> None
 def test_selects_first_reviews_of_a_game_backfilled_without_any(
     clickhouse: ClickHouseResource,
 ) -> None:
-    """Soul Chained (3544130) : backfillé sans review, puis ses premières reviews arrivent."""
+    """Soul Chained (3544130): backfilled without reviews, then its first reviews arrive."""
     insert_census_row(
         clickhouse,
         10,
@@ -83,6 +83,6 @@ def test_selects_first_reviews_of_a_game_backfilled_without_any(
 
     row = selected_rows(clickhouse)[10]
 
-    # Sans checkpoint, le total connu est la preuve d'arrêt de repli.
+    # Without a checkpoint, the known total is the fallback stop proof.
     assert row["total_reviews"] == 86
     assert row["last_seen_timestamp_updated"] == 0

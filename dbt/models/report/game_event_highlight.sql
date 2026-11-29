@@ -44,7 +44,7 @@ monthly_baseline AS (
         reviews,
         positive_reviews / nullIf(reviews, 0) AS pct_positive,
 
-        -- Premier mois : fenêtre vide, baseline NULL.
+        -- First month: empty window, NULL baseline.
         sum(positive_reviews) OVER w
         / nullIf(sum(reviews) OVER w, 0) AS baseline_positive
 
@@ -70,7 +70,7 @@ shock_months AS (
 
 ),
 
--- Les jalons du jeu : les annonces qui ont le plus fait réagir dans l'année.
+-- The game's milestones: the announcements that drew the most reaction in the year.
 most_discussed AS (
 
     SELECT
@@ -113,7 +113,7 @@ controversial AS (
 
 ),
 
--- Par mois qui décroche, l'annonce dont l'accueil va dans le même sens.
+-- For each outlier month, the announcement whose reception goes the same way.
 shock_rescue AS (
 
     SELECT
@@ -179,7 +179,7 @@ SELECT
         ORDER BY e.total_votes DESC, e.comment_count DESC, e.gid ASC
     ) AS rank_in_year,
 
-    -- Un tableau vide renvoie ''.
+    -- An empty array returns ''.
     if(empty(e.image_urls), NULL, e.image_urls[1]) AS image_url,
 
     round(e.pct_negative, 4) AS pct_negative,

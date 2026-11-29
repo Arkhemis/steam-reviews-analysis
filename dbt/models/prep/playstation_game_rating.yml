@@ -2,17 +2,17 @@ version: 2
 
 models:
   - name: playstation_game_rating
-    description: Note des joueurs du PS Store US par jeu IGDB, pour les jeux notés.
+    description: US PS Store player rating per IGDB game, for rated games.
     columns:
       - name: igdb_id
         data_tests:
           - unique
           - not_null
       - name: playstation_average_rating
-        description: Note moyenne sur 5, pondérée par le nombre de notes de chaque concept.
+        description: Average rating out of 5, weighted by each concept's number of ratings.
       - name: playstation_rating_count
-        description: Nombre de notes, tous concepts confondus.
+        description: Number of ratings, across all concepts.
       - name: playstation_platforms
-        description: Plateformes couvertes par ces notes (PS4, PS5…). Un concept cross-gen n'a qu'une note pour les deux.
+        description: Platforms covered by these ratings (PS4, PS5…). A cross-gen concept has a single rating for both.
       - name: playstation_concept_id
-        description: Concept le plus noté, celui vers lequel pointer sur le PS Store (store.playstation.com/concept/<id>).
+        description: Most-rated concept, the one to link to on the PS Store (store.playstation.com/concept/<id>).

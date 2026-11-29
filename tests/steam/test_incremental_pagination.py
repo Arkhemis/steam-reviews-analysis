@@ -1,4 +1,4 @@
-"""Arrêt de la pagination incrémentale d'un jeu sans checkpoint."""
+"""Stop of a game's incremental pagination without a checkpoint."""
 
 from typing import Any
 
@@ -12,14 +12,14 @@ PAGE_CURSOR = "page2"
 
 
 def summary(total_reviews: int | None) -> dict[str, Any]:
-    """query_summary de la page 1, absent quand `total_reviews` est None."""
+    """query_summary of page 1, absent when `total_reviews` is None."""
     if total_reviews is None:
         return {}
     return {"query_summary": {"total_reviews": total_reviews, "review_score": 6}}
 
 
 class FakeSteam:
-    """Sert une page de reviews, puis la fin de pagination annoncée par Steam."""
+    """Serves a page of reviews, then the end of pagination announced by Steam."""
 
     def __init__(
         self, reviews: list[dict[str, Any]], total_reviews: int | None = None
@@ -58,7 +58,7 @@ def reviews(count: int) -> list[dict[str, Any]]:
 
 
 def test_stops_at_once_when_census_total_is_reached(slept: list[float]) -> None:
-    """86 reviews servies pour 86 recensées : la fin annoncée est vraie."""
+    """86 reviews served for 86 censused: the announced end is real."""
     steam = FakeSteam(reviews(86), total_reviews=86)
     pages = NewReviewPages(
         steam, app_id=3544130, last_seen_timestamp_updated=0, total_reviews=86
@@ -73,7 +73,7 @@ def test_stops_at_once_when_census_total_is_reached(slept: list[float]) -> None:
 
 
 def test_retries_when_census_total_is_far_from_reached(slept: list[float]) -> None:
-    """86 reviews servies pour 1000 recensées : la fin annoncée est suspecte."""
+    """86 reviews served for 1000 censused: the announced end is suspect."""
     steam = FakeSteam(reviews(86), total_reviews=1000)
     pages = NewReviewPages(
         steam, app_id=3544130, last_seen_timestamp_updated=0, total_reviews=1000
@@ -85,7 +85,7 @@ def test_retries_when_census_total_is_far_from_reached(slept: list[float]) -> No
 
 
 def test_page_one_total_replaces_the_stale_one(slept: list[float]) -> None:
-    """La base croit à 1000 reviews, Steam en annonce 86 : on croit Steam."""
+    """The database believes in 1000 reviews, Steam announces 86: trust Steam."""
     steam = FakeSteam(reviews(86), total_reviews=86)
     pages = NewReviewPages(
         steam, app_id=3544130, last_seen_timestamp_updated=0, total_reviews=1000
@@ -99,7 +99,7 @@ def test_page_one_total_replaces_the_stale_one(slept: list[float]) -> None:
 
 
 def test_replays_page_one_when_the_summary_is_missing(slept: list[float]) -> None:
-    """Sans résumé, on garde le total connu après quelques relances de la page 1."""
+    """Without a summary, keep the known total after a few retries of page 1."""
     steam = FakeSteam(reviews(86), total_reviews=None)
     pages = NewReviewPages(
         steam, app_id=3544130, last_seen_timestamp_updated=0, total_reviews=86
@@ -125,7 +125,7 @@ class FakeClickHouse:
 
 
 def test_sync_hands_the_census_total_to_the_paginator(slept: list[float]) -> None:
-    """Le total recensé doit descendre jusqu'au paginateur, sinon rien ne change."""
+    """The census total must reach the paginator, otherwise nothing changes."""
     steam = FakeSteam(reviews(86), total_reviews=None)
     clickhouse = FakeClickHouse()
 
@@ -145,11 +145,11 @@ def test_sync_hands_the_census_total_to_the_paginator(slept: list[float]) -> Non
 def test_sync_keeps_the_checkpoint_when_it_is_missed(
     slept: list[float],
 ) -> None:
-    """Pagination ratée : le checkpoint ne bouge pas."""
+    """Failed pagination: the checkpoint doesn't move."""
     steam = FakeSteam(reviews(86), total_reviews=1000)
     clickhouse = FakeClickHouse()
 
-    # Checkpoint plus ancien que toutes les reviews servies : jamais rejoint.
+    # Checkpoint older than all served reviews: never reached.
     result = sync_app_reviews(
         steam,
         clickhouse,
@@ -159,13 +159,13 @@ def test_sync_keeps_the_checkpoint_when_it_is_missed(
 
     assert not result.reached_checkpoint
     assert result.versions_inserted == 0
-    # Sans transaction, les versions restent : la relance repart du même checkpoint.
+    # Without a transaction, the versions remain: the retry restarts from the same checkpoint.
     assert len(clickhouse.inserted) == 86
     assert clickhouse.checkpoints == []
 
 
 def test_all_reviews_newer_than_the_checkpoint_close_it(slept: list[float]) -> None:
-    """Seule review du jeu éditée : le checkpoint n'est jamais rejoint, le total suffit."""
+    """The game's only review edited: the checkpoint is never reached, the total suffices."""
     steam = FakeSteam(reviews(1), total_reviews=1)
     clickhouse = FakeClickHouse()
 
@@ -182,7 +182,7 @@ def test_all_reviews_newer_than_the_checkpoint_close_it(slept: list[float]) -> N
 
 
 class FakeSteamTerminalPage:
-    """Sert la même page non vide sans curseur : la réponse est finale d'emblée."""
+    """Serves the same non-empty page without a cursor: the response is final right away."""
 
     def __init__(self, reviews: list[dict[str, Any]], total_reviews: int) -> None:
         self.reviews = reviews
@@ -201,7 +201,7 @@ class FakeSteamTerminalPage:
 def test_stops_on_a_terminal_page_that_still_carries_reviews(
     slept: list[float],
 ) -> None:
-    """Une dernière page sans curseur doit compter, et servir ses reviews."""
+    """A last page without a cursor must count, and serve its reviews."""
     steam = FakeSteamTerminalPage(reviews(86), total_reviews=86)
     pages = NewReviewPages(
         steam, app_id=3544130, last_seen_timestamp_updated=0, total_reviews=86
@@ -216,7 +216,7 @@ def test_stops_on_a_terminal_page_that_still_carries_reviews(
 
 
 def test_does_not_accumulate_the_same_page_across_retries(slept: list[float]) -> None:
-    """Rejouer un curseur ne rapproche pas du total recensé : 100 reviews sur 700."""
+    """Replaying a cursor doesn't get closer to the census total: 100 reviews out of 700."""
     steam = FakeSteamTerminalPage(reviews(100), total_reviews=700)
     pages = NewReviewPages(
         steam, app_id=3544130, last_seen_timestamp_updated=0, total_reviews=700

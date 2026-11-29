@@ -23,14 +23,14 @@ WITH eligible AS (
 
 ranked AS (
 
-    -- Sans review_text : il ferait trier une quinzaine de Go.
+    -- Without review_text, which would otherwise mean sorting around fifteen GB.
     SELECT
         recommendation_id,
         app_id,
         voted_up,
         count() OVER (PARTITION BY app_id, voted_up) AS reviews_in_cell,
 
-        -- recommendation_id croît avec le temps : ne retiendrait que les reviews de lancement.
+        -- recommendation_id grows over time: would only keep launch reviews.
         row_number() OVER (
             PARTITION BY app_id, voted_up
             ORDER BY lower(hex(MD5(toString(recommendation_id))))
@@ -53,7 +53,7 @@ selected AS (
 
 ),
 
--- Un texte copié-collé dans une même cellule ne compte qu'une fois.
+-- A text copy-pasted within the same cell only counts once.
 sampled AS (
 
     SELECT

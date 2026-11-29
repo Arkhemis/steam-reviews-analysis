@@ -20,8 +20,8 @@ ORDER BY app_id
     group_name="ingest",
     deps=["steam_review_counts"],
     description=(
-        "Fiches store Steam (type d'app, jeu parent des DLC, early access, dates "
-        "de sortie, développeurs et éditeurs) de tous les jeux recensés -> raw.steam_game_details."
+        "Steam store pages (app type, parent game of DLCs, early access, release "
+        "dates, developers and publishers) of all censused games -> raw.steam_game_details."
     ),
 )
 def steam_game_details(
@@ -32,7 +32,7 @@ def steam_game_details(
     app_ids = [row["app_id"] for row in clickhouse.query(SELECT_APPS_SQL)]
     total = len(app_ids)
     context.log.info(
-        f"Fiches store de {total} jeux (lots de {GAME_DETAILS_BATCH_SIZE})"
+        f"Store pages of {total} games (batches of {GAME_DETAILS_BATCH_SIZE})"
     )
 
     scanned = 0
@@ -46,7 +46,7 @@ def steam_game_details(
         try:
             items = steam.get_store_items(list(batch))
         except Exception:
-            context.log.exception(f"Lot à partir de app_id={batch[0]} en échec")
+            context.log.exception(f"Batch starting at app_id={batch[0]} failed")
             batches_failed += 1
             continue
 
@@ -58,12 +58,14 @@ def steam_game_details(
 
         elapsed = time.monotonic() - start
         context.log.info(
-            f"Scanné {scanned}/{total} ({scanned / total:.0%}) "
-            f"— {scanned / elapsed:.0f} jeux/s — {unavailable} indisponibles"
+            f"Scanned {scanned}/{total} ({scanned / total:.0%}) "
+            f"— {scanned / elapsed:.0f} games/s — {unavailable} unavailable"
         )
 
     if batches_failed:
-        context.log.warning(f"{batches_failed} lots en échec, repris au prochain run")
+        context.log.warning(
+            f"{batches_failed} batches failed, picked up on the next run"
+        )
 
     return MaterializeResult(
         metadata={

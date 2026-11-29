@@ -1,6 +1,6 @@
 {{ config(order_by='igdb_id') }}
 
--- Plusieurs produits Microsoft Store par jeu (éditions, bundles, Xbox One/Series…) : moyenne pondérée par le nombre de notes.
+-- Several Microsoft Store products per game (editions, bundles, Xbox One/Series…): average weighted by rating count.
 SELECT
     i.igdb_id AS igdb_id,
     round(sum(r.average_rating * r.rating_count) / sum(r.rating_count), 2) AS xbox_average_rating,

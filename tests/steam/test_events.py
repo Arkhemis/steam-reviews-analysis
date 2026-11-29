@@ -1,4 +1,4 @@
-"""Écriture des annonces, jouée sur un vrai ClickHouse."""
+"""Announcement writes, run against a real ClickHouse."""
 
 from orchestration.clickhouse import ClickHouseResource
 from orchestration.steam.events import (
@@ -29,7 +29,7 @@ def test_writes_only_new_or_changed_events(clickhouse: ClickHouseResource) -> No
 
 
 def test_large_batch_fits_in_one_request(clickhouse: ClickHouseResource) -> None:
-    # 5000 couples (app_id, gid) dépassaient les 128 Kio d'un champ de formulaire.
+    # 5000 (app_id, gid) pairs exceeded the 128 KiB of a form field.
     rows = [event_to_row(10, event(f"{gid:019d}", "a")) for gid in range(5000)]
     assert write_events(clickhouse, rows) == 5000
     assert write_events(clickhouse, rows) == 0

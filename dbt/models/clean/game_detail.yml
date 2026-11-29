@@ -3,22 +3,22 @@ version: 2
 models:
   - name: game_detail
     description: >
-      Fiches store Steam typées à partir du payload de IStoreBrowseService/GetItems,
-      apps retirées du store comprises (is_available = false).
+      Typed Steam store pages from the IStoreBrowseService/GetItems payload,
+      including apps removed from the store (is_available = false).
     columns:
       - name: steam_app_id
-        description: Identifiant de l'application Steam.
+        description: Steam application ID.
         data_tests:
           - unique
           - not_null
 
-      - name: name
-        description: Nom de l'app sur le store, NULL pour les apps retirées.
+      - name: game_name
+        description: App name on the store, NULL for removed apps.
 
       - name: app_type
         description: >
-          Type d'app Steam (game, demo, mod, dlc, music), 'other' pour les autres
-          types (playtest, software, vidéo…) et pour les apps retirées.
+          Steam app type (game, demo, mod, dlc, music), 'other' for the remaining
+          types (playtest, software, video…) and for removed apps.
         data_tests:
           - accepted_values:
               arguments:
@@ -32,49 +32,49 @@ models:
 
       - name: parent_steam_app_id
         description: >
-          Jeu parent, renseigné pour les DLC, les playtests et quelques apps
-          publicitaires ou mods.
+          Parent game, set for DLCs, playtests and a few promotional apps
+          or mods.
 
       - name: is_available
-        description: Faux quand l'app a été retirée du store (Steam renvoie une fiche vide).
+        description: False when the app was removed from the store (Steam returns an empty page).
         data_tests:
           - not_null
 
       - name: is_visible
-        description: Visibilité de la fiche sur le store.
+        description: Visibility of the page on the store.
 
       - name: is_unlisted
-        description: App accessible par lien mais absente de la recherche du store.
+        description: App reachable by link but missing from store search.
 
       - name: is_free
-        description: App gratuite.
+        description: Free app.
 
       - name: is_early_access
-        description: App en accès anticipé.
+        description: App in early access.
 
       - name: is_coming_soon
-        description: App pas encore sortie.
+        description: App not released yet.
 
       - name: price_usd
         description: >
-          Prix de base en dollars, hors promo en cours. NULL pour les apps
-          gratuites ou qui ne sont pas en vente.
+          Base price in dollars, excluding any ongoing discount. NULL for free
+          apps or apps not for sale.
 
       - name: steam_release_date
-        description: Date de sortie sur Steam, prévue et non effective quand is_coming_soon.
+        description: Release date on Steam, planned rather than actual when is_coming_soon.
 
       - name: original_release_date
         description: >
-          Date de sortie d'origine hors Steam, pour les jeux sortis ailleurs
-          avant d'arriver sur Steam.
+          Original release date outside Steam, for games released elsewhere
+          before coming to Steam.
 
       - name: release_from_early_access_date
-        description: Date de sortie de l'accès anticipé, quand Steam la connaît.
+        description: Date the game left early access, when Steam knows it.
 
       - name: steam_developers
-        description: Développeurs affichés sur la fiche Steam, vide quand Steam n'en donne pas.
+        description: Developers shown on the Steam page, empty when Steam gives none.
 
       - name: steam_publishers
         description: >
-          Éditeurs affichés sur la fiche Steam, vide quand Steam n'en donne pas.
-          Contrairement à ceux d'IGDB, sans les éditeurs régionaux.
+          Publishers shown on the Steam page, empty when Steam gives none.
+          Unlike IGDB's, without regional publishers.

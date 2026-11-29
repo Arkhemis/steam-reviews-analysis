@@ -3,9 +3,9 @@ version: 2
 models:
   - name: review_highlight_pick
     description: >
-      Reviews retenues pour review_highlight, sans leur texte : une ligne par
-      review. Table à part : les fenêtres ne portent pas les textes, que
-      review_highlight récupère par fusion avec steam_review.
+      Reviews selected for review_highlight, without their text: one row per
+      review. A separate table: the windows don't carry the texts, which
+      review_highlight fetches by merging with steam_review.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -14,29 +14,29 @@ models:
               - recommendation_id
     columns:
       - name: recommendation_id
-        description: Identifiant Steam de la review.
+        description: Steam review ID.
         data_tests:
           - not_null
 
       - name: app_id
-        description: Identifiant de l'application Steam concernée.
+        description: ID of the Steam application concerned.
         data_tests:
           - not_null
 
       - name: updated_at
         description: >
-          Date de la dernière version de la review, qui complète la clé de
-          jointure avec steam_review.
+          Date of the review's latest version, which completes the join key
+          with steam_review.
         data_tests:
           - not_null
 
       - name: rank_in_game
         description: >
-          Rang d'utilité de la review dans son (jeu, avis, langue), y compris
-          pour les reviews grossières ou drôles ajoutées après le top.
+          Helpfulness rank of the review within its (game, verdict, language),
+          including crude or funny reviews added after the top.
 
       - name: pick
-        description: Raison de la sélection (useful, crude ou funny).
+        description: Reason for the selection (useful, crude or funny).
         data_tests:
           - accepted_values:
               arguments:

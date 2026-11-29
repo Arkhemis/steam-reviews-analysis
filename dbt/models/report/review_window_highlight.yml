@@ -3,24 +3,24 @@ version: 2
 models:
   - name: review_window_highlight
     description: >
-      Reviews à la une de la page d'accueil : pour chaque fenêtre glissante
-      (week, month), chaque catégorie (funny, helpful) et chaque langue, les
-      cinq reviews récentes les mieux votées. Une ligne par (fenêtre,
-      catégorie, langue, rang).
+      Featured reviews on the home page: for each rolling window
+      (week, month), each category (funny, helpful) and each language, the
+      five best-voted recent reviews. One row per (window,
+      category, language, rank).
 
-      Une review est éligible si elle a été écrite pendant la fenêtre, qu'elle
-      dépasse min_review_length caractères (le même seuil que
-      review_highlight) et qu'elle n'est pas une checklist générique. Un jeu
-      ne peut occuper qu'une place par podium : sa meilleure review est
-      retenue d'abord, puis les jeux sont classés entre eux.
+      A review is eligible if it was written during the window, exceeds
+      min_review_length characters (the same threshold as
+      review_highlight) and is not a generic checklist. A game
+      can hold only one spot per podium: its best review is
+      picked first, then games are ranked against each other.
 
-      Sans ce modèle, le site devrait parcourir clean.steam_review — une
-      table de plusieurs dizaines de Go, triée par jeu et non par date — à chaque
-      expiration de cache. Le scan est fait ici une fois par nuit, restreint
-      aux trente derniers jours.
+      Without this model, the website would have to scan clean.steam_review — a
+      table of several tens of GB, sorted by game rather than by date — on every
+      cache expiry. The scan is done here once a night, restricted
+      to the last thirty days.
 
-      Les bornes sont ancrées sur la dernière date présente dans
-      game_review_trend_daily, pas sur la date du jour, comme dans
+      Bounds are anchored on the latest date present in
+      game_review_trend_daily, not on today's date, as in
       game_window_score.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
@@ -40,8 +40,8 @@ models:
     columns:
       - name: window_name
         description: >
-          Fenêtre couverte : week (7 jours) ou month (30 jours), mêmes bornes
-          que dans game_window_score.
+          Window covered: week (7 days) or month (30 days), same bounds
+          as in game_window_score.
         data_tests:
           - not_null
           - accepted_values:
@@ -52,10 +52,10 @@ models:
 
       - name: category
         description: >
-          Podium auquel appartient la review. funny classe par votes « drôle »
-          (votes_funny), puis votes_up ; helpful classe par score pondéré de
-          Steam (weighted_vote_score), puis votes_up. L'identifiant de la
-          review départage les ex æquo restants.
+          Podium the review belongs to. funny ranks by "funny" votes
+          (votes_funny), then votes_up; helpful ranks by Steam's weighted
+          score (weighted_vote_score), then votes_up. The review ID breaks
+          any remaining ties.
         data_tests:
           - not_null
           - accepted_values:
@@ -65,15 +65,15 @@ models:
                   - helpful
 
       - name: language
-        description: Langue déclarée de la review (code langue Steam, ex. french, english).
+        description: Declared language of the review (Steam language code, e.g. french, english).
         data_tests:
           - not_null
 
       - name: rank
         description: >
-          Place de la review sur son podium (fenêtre, catégorie, langue), de 1
-          à top_n_window_reviews (5 par défaut). Une langue peu représentée
-          peut compter moins de cinq places.
+          Position of the review on its podium (window, category, language), from 1
+          to top_n_window_reviews (5 by default). A poorly represented language
+          may have fewer than five spots.
         data_tests:
           - not_null
           - dbt_utils.accepted_range:
@@ -82,59 +82,59 @@ models:
                 max_value: "{{ var('top_n_window_reviews', 5) }}"
 
       - name: starts_on
-        description: Premier jour compris dans la fenêtre.
+        description: First day included in the window.
         data_tests:
           - not_null
 
       - name: ends_on
         description: >
-          Dernier jour compris dans la fenêtre, soit la dernière date présente
-          dans game_review_trend_daily.
+          Last day included in the window, i.e. the latest date present
+          in game_review_trend_daily.
         data_tests:
           - not_null
 
       - name: recommendation_id
-        description: Identifiant Steam de la review (unique par jeu, pas globalement).
+        description: Steam review ID (unique per game, not globally).
         data_tests:
           - not_null
 
       - name: app_id
-        description: Identifiant de l'application Steam concernée.
+        description: ID of the Steam application concerned.
         data_tests:
           - not_null
 
       - name: review_text
-        description: Texte libre de la review.
+        description: Free text of the review.
 
       - name: voted_up
-        description: Vrai si la review est positive (recommandation), faux sinon.
+        description: True if the review is positive (recommended), false otherwise.
 
       - name: votes_up
         description: >
-          Nombre de votes "utile" reçus par la review. Strictement positif sur
-          le podium helpful.
+          Number of "helpful" votes received by the review. Strictly positive on
+          the helpful podium.
 
       - name: votes_funny
         description: >
-          Nombre de votes "drôle" reçus par la review. Strictement positif sur
-          le podium funny : les valeurs négatives que clean hérite de la
-          sérialisation uint32 de l'API Steam en sont exclues.
+          Number of "funny" votes received by the review. Strictly positive on
+          the funny podium: the negative values clean inherits from the
+          Steam API's uint32 serialization are excluded.
 
       - name: weighted_vote_score
-        description: Score de pertinence pondéré utilisé par Steam pour le tri des reviews.
+        description: Weighted relevance score used by Steam to sort reviews.
 
       - name: author_personaname
-        description: Pseudo affiché de l'auteur au moment de la review.
+        description: Author's display name at the time of the review.
 
       - name: author_avatar
-        description: URL de l'avatar de l'auteur.
+        description: URL of the author's avatar.
 
       - name: author_playtime_at_review_minutes
-        description: Temps de jeu de l'auteur au moment de la review, en minutes.
+        description: Author's playtime at the time of the review, in minutes.
 
       - name: created_at
         description: >
-          Horodatage de création de la review. Sa date tombe toujours entre
-          starts_on et ends_on.
+          Review creation timestamp. Its date always falls between
+          starts_on and ends_on.
         data_tests:
           - not_null

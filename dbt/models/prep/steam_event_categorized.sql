@@ -24,7 +24,7 @@ SELECT
     e.votes_down,
     e.comment_count,
 
-    -- Steam substitue {STEAM_CLAN_IMAGE} par la racine du CDN de ses groupes.
+    -- Steam replaces {STEAM_CLAN_IMAGE} with the root of its groups' CDN.
     arrayMap(
         img -> replaceAll(img[1], '{STEAM_CLAN_IMAGE}', 'https://clan.cloudflare.steamstatic.com/images'),  -- noqa: RF03
         extractAllGroups(ifNull(e.announcement_text, ''), '\\[img\\]([^\\[]+?)\\[/img\\]')

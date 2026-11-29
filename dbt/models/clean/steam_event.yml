@@ -3,8 +3,8 @@ version: 2
 models:
   - name: steam_event
     description: >
-      Annonces Steam nettoyées et typées à partir du payload JSON brut
-      (patch notes, mises à jour, actus, promos).
+      Steam announcements cleaned and typed from the raw JSON payload
+      (patch notes, updates, news, promotions).
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -13,99 +13,99 @@ models:
               - gid
     columns:
       - name: app_id
-        description: Identifiant de l'application Steam concernée.
+        description: ID of the Steam application concerned.
         data_tests:
           - not_null
 
       - name: gid
         description: >
-          Identifiant Steam de l'événement, partagé entre les jeux d'un même éditeur
-          (jusqu'à 53). Quand Steam le laisse à 0, l'ingestion lui substitue
-          announcement_gid pour que la clé reste unique par annonce.
+          Steam event ID, shared across games from the same publisher
+          (up to 53). When Steam leaves it at 0, ingestion substitutes
+          announcement_gid so the key stays unique per announcement.
         data_tests:
           - not_null
 
       - name: announcement_gid
         description: >
-          Identifiant du post d'annonce, distinct de gid (qui correspond à
-          announcement_body.event_gid). Toujours renseigné, y compris quand gid vaut 0.
+          ID of the announcement post, distinct from gid (which matches
+          announcement_body.event_gid). Always set, including when gid is 0.
         data_tests:
           - not_null
 
       - name: event_type
         description: >
-          Type d'annonce Steam : 28 = actu (la moitié du volume), 12/13/14 = mise à jour,
-          20/21/35 = promo, 11 = stream, 10 = sortie.
+          Steam announcement type: 28 = news (half the volume), 12/13/14 = update,
+          20/21/35 = promotion, 11 = stream, 10 = release.
         data_tests:
           - not_null
 
       - name: comment_type
-        description: Espace de commentaires associé (ForumTopic dans la quasi-totalité des cas).
+        description: Associated comment space (ForumTopic in nearly all cases).
 
       - name: build_id
         description: >
-          Build Steam déployé avec l'annonce, NULL si aucun. Renseigné sur ~10 % des
-          annonces et ~30 % des event_type = 12 : c'est le signal dur d'un vrai patch.
+          Steam build deployed with the announcement, NULL if none. Set on ~10% of
+          announcements and ~30% of event_type = 12: it is the hard signal of a real patch.
 
       - name: build_branch
-        description: Branche du build déployé, NULL si aucune.
+        description: Branch of the deployed build, NULL if none.
 
       - name: headline
-        description: Titre de l'annonce (identique au champ event_name du payload).
+        description: Announcement title (same as the payload's event_name field).
 
       - name: announcement_text
-        description: Corps de l'annonce en BBCode.
+        description: Announcement body in BBCode.
 
       - name: tags
-        description: Tags de l'annonce (tableau JSON de chaînes).
+        description: Announcement tags (JSON array of strings).
 
       - name: started_at
         description: >
-          Date de publication de l'événement, borne du croisement avec la courbe de
-          reviews. Diffère de posted_at sur deux tiers des annonces (publication programmée).
+          Event publication date, the anchor for matching against the review
+          curve. Differs from posted_at on two thirds of announcements (scheduled publishing).
         data_tests:
           - not_null
 
       - name: posted_at
-        description: Date de dépôt du corps de l'annonce.
+        description: Date the announcement body was posted.
 
       - name: updated_at
-        description: Date de dernière modification du corps de l'annonce.
+        description: Date the announcement body was last modified.
 
       - name: last_modified_at
-        description: Date de dernière modification de l'événement.
+        description: Date the event was last modified.
 
       - name: ended_at
         description: >
-          Date de fin de l'événement, NULL quand Steam n'en donne pas (un tiers
-          des annonces) : une actu ponctuelle n'a pas de fin, une promo si.
+          Event end date, NULL when Steam gives none (a third of
+          announcements): a one-off news item has no end, a promotion does.
 
       - name: visible_from
         description: >
-          Début de la fenêtre d'affichage de l'annonce, NULL sur la moitié des
-          annonces. Distinct de started_at, qui est la date de l'événement.
+          Start of the announcement's display window, NULL on half of
+          announcements. Distinct from started_at, which is the event date.
 
       - name: visible_until
         description: >
-          Fin de la fenêtre d'affichage, NULL sur la quasi-totalité des annonces.
+          End of the display window, NULL on nearly all announcements.
 
       - name: created_at
         description: >
-          Date de création de l'entrée côté Steam. Renseignée seulement depuis
-          2026, NULL sur l'historique.
+          Date the entry was created on Steam's side. Only set since
+          2026, NULL on historical data.
 
       - name: mod_reviewed_at
         description: >
-          Date de passage en modération Steam, NULL sur un tiers des annonces.
+          Date of Steam moderation review, NULL on a third of announcements.
 
       - name: votes_up
-        description: Votes positifs sur l'annonce.
+        description: Upvotes on the announcement.
 
       - name: votes_down
-        description: Votes négatifs sur l'annonce.
+        description: Downvotes on the announcement.
 
       - name: comment_count
-        description: Nombre de commentaires sur l'annonce.
+        description: Number of comments on the announcement.
 
       - name: loaded_at
-        description: Dernière modification du payload, réécrit par Dagster seulement s'il a changé.
+        description: Last payload change, rewritten by Dagster only if it changed.

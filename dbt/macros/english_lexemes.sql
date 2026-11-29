@@ -1,4 +1,4 @@
-{#- Exige allow_experimental_nlp_functions. -#}
+{#- Requires allow_experimental_nlp_functions. -#}
 {% macro english_lexemes(text_column) -%}
     arrayFilter(
         lexeme -> lengthUTF8(lexeme) BETWEEN 3 AND 40 AND match(lexeme, '^[[:alpha:]]'),

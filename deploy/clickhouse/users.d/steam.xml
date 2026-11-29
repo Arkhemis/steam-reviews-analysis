@@ -1,15 +1,15 @@
-<!-- Profil de l'unique compte (CLICKHOUSE_USER, créé par l'image avec le profil default). -->
+<!-- Profile of the single account (CLICKHOUSE_USER, created by the image with the default profile). -->
 <clickhouse>
     <profiles>
         <default>
             <max_threads>4</max_threads>
             <max_memory_usage>2684354560</max_memory_usage>
-            <!-- Débordement sur disque au-delà de 1 Go. -->
+            <!-- Spill to disk beyond 1 GB. -->
             <max_bytes_before_external_group_by>1073741824</max_bytes_before_external_group_by>
             <max_bytes_before_external_sort>1073741824</max_bytes_before_external_sort>
-            <!-- grace_hash déborde sur disque ; les autres servent quand il ne s'applique pas. -->
+            <!-- grace_hash spills to disk; the others are used when it does not apply. -->
             <join_algorithm>grace_hash,parallel_hash,hash</join_algorithm>
-            <!-- Profileurs coupés par défaut : trace_log ne se remplit qu'à la demande. -->
+            <!-- Profilers off by default: trace_log only fills up on demand. -->
             <query_profiler_real_time_period_ns>0</query_profiler_real_time_period_ns>
             <query_profiler_cpu_time_period_ns>0</query_profiler_cpu_time_period_ns>
         </default>

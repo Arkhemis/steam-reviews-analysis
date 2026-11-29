@@ -7,15 +7,15 @@ from clickhouse_connect.driver.client import Client
 from dagster import ConfigurableResource
 from pydantic import PrivateAttr
 
-# ReplacingMergeTree ne déduplique qu'à la fusion.
+# ReplacingMergeTree only deduplicates on merge.
 SESSION_SETTINGS = {"final": 1}
 
-# Un paramètre lié est borné à 128 Kio (http_max_field_value_size) : 5000 entiers tiennent, pas 5000 chaînes.
+# A bound parameter is capped at 128 KiB (http_max_field_value_size): 5000 integers fit, 5000 strings don't.
 PARAM_BATCH_SIZE = 5000
 
 
 class ClickHouseResource(ConfigurableResource):
-    """Un client par thread ; le SQL ne nomme pas la base, pour que les tests en changent."""
+    """One client per thread; the SQL doesn't name the database, so tests can switch it."""
 
     host: str
     port: int

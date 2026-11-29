@@ -43,7 +43,7 @@ WHERE app_id = {app_id:UInt32} AND gid IN {gids:Array(String)}
 LIMIT 1
 """
 
-# Par jeu : une liste de (app_id, gid) dépasse les 128 Kio de http_max_field_value_size.
+# Per game: a list of (app_id, gid) exceeds the 128 KiB of http_max_field_value_size.
 KNOWN_HASHES_SQL = """
 SELECT app_id, gid, payload_hash
 FROM steam_events
@@ -68,8 +68,8 @@ class AppEvents(NamedTuple):
     group_name="ingest",
     deps=["steam_review_counts"],
     description=(
-        "Annonces Steam (patch notes, MAJ, actus) des jeux au-dessus du seuil. "
-        "Page récente seule pour les jeux déjà ingérés, sauf full_refresh."
+        "Steam announcements (patch notes, updates, news) of games above the threshold. "
+        "Recent page only for already ingested games, unless full_refresh."
     ),
 )
 def steam_events(
@@ -87,9 +87,9 @@ def steam_events(
     total = len(apps)
     full_history = sum(1 for _, whole in apps if whole)
     context.log.info(
-        f"Annonces de {total} jeux (>= {MIN_TOTAL_REVIEWS} reviews, "
-        f"{full_history} en historique complet, {EVENTS_WORKERS} workers, "
-        f"lots de {EVENTS_BATCH_SIZE})"
+        f"Announcements of {total} games (>= {MIN_TOTAL_REVIEWS} reviews, "
+        f"{full_history} with full history, {EVENTS_WORKERS} workers, "
+        f"batches of {EVENTS_BATCH_SIZE})"
     )
 
     scanned = 0
@@ -122,16 +122,17 @@ def steam_events(
             rate = scanned / elapsed if elapsed > 0 else 0
             eta_min = (total - scanned) / rate / 60 if rate > 0 else float("inf")
             context.log.info(
-                f"Scanné {scanned}/{total} ({scanned / total:.0%}) "
-                f"— {rate:.2f} jeux/s — {events_fetched} annonces ({events_written} écrites) — ETA {eta_min:.0f} min"
+                f"Scanned {scanned}/{total} ({scanned / total:.0%}) "
+                f"— {rate:.2f} games/s — {events_fetched} announcements "
+                f"({events_written} written) — ETA {eta_min:.0f} min"
             )
 
     if apps_without_hub:
         context.log.info(
-            f"{apps_without_hub} jeux sans hub d'annonces (success={NO_ANNOUNCEMENT_HUB}) : "
+            f"{apps_without_hub} games without an announcement hub (success={NO_ANNOUNCEMENT_HUB}): "
         )
     if apps_failed:
-        context.log.warning(f"{apps_failed} jeux en échec, repris au prochain run")
+        context.log.warning(f"{apps_failed} games failed, picked up on the next run")
 
     return MaterializeResult(
         metadata={
@@ -147,7 +148,7 @@ def steam_events(
 
 
 def write_events(clickhouse: ClickHouseResource, rows: list[tuple]) -> int:
-    """N'insère que les annonces nouvelles ou modifiées, pour que loaded_at garde un sens."""
+    """Only inserts new or modified announcements, so that loaded_at stays meaningful."""
     latest = {(row[1], row[0]): row for row in rows}
     if not latest:
         return 0
@@ -181,7 +182,7 @@ def iter_app_events(
         if not events:
             return
         yield from events
-        # Tri décroissant : un gid connu signifie que le retard est rattrapé.
+        # Descending sort: a known gid means the backlog has been caught up.
         if not whole_history and has_known_event(clickhouse, app_id, events):
             return
         offset += len(events)
@@ -201,15 +202,15 @@ def fetch_app_events(
     except SteamApiError as exc:
         if exc.success == NO_ANNOUNCEMENT_HUB:
             return AppEvents(app_id, [], missing_hub=True)
-        logger.warning(f"app_id={app_id}: annonces refusées par Steam ({exc})")
+        logger.warning(f"app_id={app_id}: announcements refused by Steam ({exc})")
         return AppEvents(app_id, [], failed=True)
     except Exception:
-        logger.exception(f"app_id={app_id}: échec de la récupération des annonces")
+        logger.exception(f"app_id={app_id}: failed to fetch announcements")
         return AppEvents(app_id, [], failed=True)
 
 
 def event_gid(event: dict[str, Any]) -> str:
-    # Steam laisse parfois gid à 0 : sans relais, les annonces s'écrasent sur (app_id, gid).
+    # Steam sometimes leaves gid at 0: without a fallback, announcements overwrite each other on (app_id, gid).
     gid = str(event["gid"])
     if gid == "0":
         return str(event.get("announcement_body", {}).get("gid") or gid)
@@ -228,6 +229,6 @@ def event_to_row(app_id: int, event: dict[str, Any]) -> tuple:
 
 
 def payload_hash(payload: str) -> int:
-    # hash() de Python change à chaque processus.
+    # Python's hash() changes with every process.
     digest = hashlib.blake2b(payload.encode(), digest_size=8).digest()
     return int.from_bytes(digest, "little")

@@ -1,4 +1,4 @@
-"""Fiches store : requête envoyée à GetItems et lecture de sa réponse, sans réseau."""
+"""Store pages: request sent to GetItems and parsing of its response, without network."""
 
 import json
 
@@ -26,9 +26,9 @@ def test_get_store_items_sends_every_id_with_a_country():
 
     assert items == [{"id": 730}]
     assert requests[0]["ids"] == [{"appid": 730}, {"appid": 570}]
-    # Sans country_code, Steam renvoie une réponse vide.
+    # Without country_code, Steam returns an empty response.
     assert requests[0]["context"]["country_code"] == "US"
-    # basic_info porte les développeurs et éditeurs de la fiche.
+    # basic_info carries the store page's developers and publishers.
     assert requests[0]["data_request"] == {
         "include_release": True,
         "include_basic_info": True,

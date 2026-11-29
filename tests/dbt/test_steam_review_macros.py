@@ -1,4 +1,4 @@
-"""Planification des tests lourds, décidée à la compilation."""
+"""Scheduling of heavy tests, decided at compile time."""
 
 import datetime as datetime_module
 from pathlib import Path

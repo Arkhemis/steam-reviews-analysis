@@ -1,4 +1,4 @@
-"""Base ClickHouse jetable : le DDL de raw rejoué dans une base `test_…`, supprimée en sortie."""
+"""Disposable ClickHouse database: the raw DDL replayed in a `test_…` database, dropped on exit."""
 
 import os
 import uuid
@@ -50,7 +50,7 @@ def clickhouse():
     try:
         admin.command("SELECT 1")
     except ClickHouseError as exc:
-        pytest.skip(f"ClickHouse injoignable : {exc}")
+        pytest.skip(f"ClickHouse unreachable: {exc}")
     for stmt in raw_ddl(database):
         admin.command(stmt)
     try:

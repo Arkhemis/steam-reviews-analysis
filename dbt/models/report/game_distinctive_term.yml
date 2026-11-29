@@ -3,27 +3,27 @@ version: 2
 models:
   - name: game_distinctive_term
     description: >
-      Termes qui distinguent un jeu du reste du corpus, séparément pour ses
-      reviews positives et négatives, au plus top_n_distinctive_terms par
-      cellule. Un nuage de mots par fréquence brute afficherait « game »,
-      « good », « play » pour tous les jeux ; celui-ci ne garde que l'anormal.
+      Terms that set a game apart from the rest of the corpus, separately for
+      its positive and negative reviews, at most top_n_distinctive_terms per
+      cell. A word cloud by raw frequency would show "game", "good", "play"
+      for every game; this one keeps only what is unusual.
 
-      Méthode : log-odds ratio à prior de Dirichlet informatif (Monroe,
-      Colaresi & Quinn 2008), référence = le reste du corpus de la même
-      polarité.
+      Method: log-odds ratio with an informative Dirichlet prior (Monroe,
+      Colaresi & Quinn 2008), reference = the rest of the corpus with the
+      same polarity.
 
-      À lire avec la bonne échelle : sur des cellules de plusieurs milliers de
-      tokens, presque tout terme spécifique dépasse z = 1,96. Le seuil et le
-      FDR coupent la queue des termes trop peu vus ; la sélection réelle, c'est
-      le tri par z et le plafond de rang.
+      Read it at the right scale: on cells of several thousand tokens,
+      almost every specific term exceeds z = 1.96. The threshold and the
+      FDR cut the tail of rarely seen terms; the actual selection is the
+      sort by z and the rank cap.
 
-      La statistique se valide ailleurs : sur deux moitiés aléatoires du même
-      jeu, aucun terme ne doit être retenu. Cf. l'analysis
-      distinctive_term_negative_control, à relancer à chaque révision des
-      seuils.
+      The statistic is validated elsewhere: on two random halves of the same
+      game, no term should be kept. See the
+      distinctive_term_negative_control analysis, to rerun on every threshold
+      revision.
 
-      Attendu connu : noms de personnages et de lieux dominent les premiers
-      rangs. C'est correct, mais peu actionnable.
+      Known outcome: character and place names dominate the top ranks. That
+      is correct, but not very actionable.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -33,44 +33,44 @@ models:
               - lexeme
     columns:
       - name: app_id
-        description: Identifiant de l'application Steam.
+        description: Steam application ID.
         data_tests:
           - not_null
 
       - name: voted_up
-        description: Polarité du nuage.
+        description: Polarity of the cloud.
         data_tests:
           - not_null
 
       - name: lexeme
         description: >
-          Lexème racinisé, cf. review_lexeme_count.lexeme. L'affichage doit le
-          remonter vers une forme de surface, ou l'assumer tronqué.
+          Stemmed lexeme, see review_lexeme_count.lexeme. Display must map it
+          back to a surface form, or accept it truncated.
         data_tests:
           - not_null
 
       - name: occurrences
-        description: Occurrences du terme dans la cellule.
+        description: Occurrences of the term in the cell.
         data_tests:
           - not_null
 
       - name: reviews
-        description: Reviews distinctes de la cellule contenant le terme.
+        description: Distinct reviews in the cell containing the term.
         data_tests:
           - not_null
 
       - name: log_odds_delta
         description: >
-          Écart de log-odds entre la cellule et le reste du corpus de sa
-          polarité, prior compris. C'est l'effet ; le z n'en est que la
-          précision.
+          Log-odds difference between the cell and the rest of the corpus of its
+          polarity, prior included. This is the effect; z is only its
+          precision.
         data_tests:
           - not_null
 
       - name: z_score
         description: >
-          log_odds_delta rapporté à son écart-type. Critère de tri, pas mesure
-          d'intérêt : il croît mécaniquement avec la taille de la cellule.
+          log_odds_delta divided by its standard deviation. A sort key, not a
+          measure of interest: it mechanically grows with cell size.
         data_tests:
           - not_null
           - dbt_utils.accepted_range:
@@ -79,15 +79,15 @@ models:
 
       - name: p_value
         description: >
-          p-value bilatérale (macro normal_two_sided_p), conservée pour l'audit
-          du FDR. Vaut zéro en double précision dès |z| > 38.
+          Two-sided p-value (normal_two_sided_p macro), kept for auditing the
+          FDR. Equals zero in double precision once |z| > 38.
         data_tests:
           - not_null
 
       - name: rank_in_game
         description: >
-          Rang dans la cellule, par z décroissant. Permet au site de réduire le
-          nuage sans relancer dbt.
+          Rank within the cell, by descending z. Lets the website shrink the
+          cloud without rerunning dbt.
         data_tests:
           - not_null
           - dbt_utils.accepted_range:

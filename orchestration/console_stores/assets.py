@@ -12,8 +12,8 @@ COLUMNS = ["average_rating", "rating_count", "platforms"]
     group_name="ingest",
     deps=["igdb_games"],
     description=(
-        "Notes des joueurs du PS Store (US) des jeux liés à Steam par IGDB, avec "
-        "les plateformes du concept, un septième des concepts chaque jour -> raw.playstation_store_ratings."
+        "PS Store (US) player ratings of games linked to Steam via IGDB, with "
+        "the concept's platforms, one seventh of the concepts each day -> raw.playstation_store_ratings."
     ),
 )
 def playstation_store_ratings(
@@ -21,7 +21,7 @@ def playstation_store_ratings(
     console_stores: ConsoleStoreResource,
     clickhouse: ClickHouseResource,
 ) -> MaterializeResult:
-    # Une page par concept : chacun n'est relu qu'une fois par semaine.
+    # One page per concept: each one is only re-read once a week.
     concept_ids = [
         row["concept_id"]
         for row in clickhouse.query(
@@ -33,7 +33,7 @@ def playstation_store_ratings(
             """
         )
     ]
-    context.log.info(f"PS Store : {len(concept_ids)} concepts à lire")
+    context.log.info(f"PS Store: {len(concept_ids)} concepts to read")
 
     rows = []
     failed = 0
@@ -41,7 +41,7 @@ def playstation_store_ratings(
         try:
             rating = console_stores.get_playstation_rating(concept_id)
         except Exception:
-            context.log.exception(f"PS Store : concept {concept_id} en échec")
+            context.log.exception(f"PS Store: concept {concept_id} failed")
             failed += 1
             continue
         if rating:
@@ -50,7 +50,7 @@ def playstation_store_ratings(
             clickhouse.insert(
                 "playstation_store_ratings", rows, ["concept_id", *COLUMNS]
             )
-            context.log.info(f"PS Store : {scanned}/{len(concept_ids)} concepts lus")
+            context.log.info(f"PS Store: {scanned}/{len(concept_ids)} concepts read")
             rows = []
     clickhouse.insert("playstation_store_ratings", rows, ["concept_id", *COLUMNS])
 
@@ -66,8 +66,8 @@ def playstation_store_ratings(
     group_name="ingest",
     deps=["igdb_games"],
     description=(
-        "Notes des joueurs du Microsoft Store (US) des jeux liés à Steam par "
-        "IGDB, avec les plateformes du produit -> raw.xbox_store_ratings."
+        "Microsoft Store (US) player ratings of games linked to Steam via "
+        "IGDB, with the product's platforms -> raw.xbox_store_ratings."
     ),
 )
 def xbox_store_ratings(
@@ -85,7 +85,7 @@ def xbox_store_ratings(
             """
         )
     ]
-    context.log.info(f"Microsoft Store : {len(product_ids)} produits à lire")
+    context.log.info(f"Microsoft Store: {len(product_ids)} products to read")
 
     rated = 0
     for batch in itertools.batched(product_ids, 100):

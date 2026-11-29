@@ -3,11 +3,10 @@ version: 2
 models:
   - name: language_review_score
     description: >
-      Volume et note (% d'avis positifs) par langue déclarée, pour chaque jeu.
-      Une ligne par (app_id, language). Lu directement par le site, qui filtre
-      sur app_id : le renommer ou le passer en ephemeral casse les fiches de
-      jeu, comme l'a fait la suppression de l'ancien modèle report
-      game_language_distribution.
+      Volume and score (% positive reviews) per declared language, for each game.
+      One row per (app_id, language). Read directly by the website, which filters
+      on app_id: renaming it or making it ephemeral breaks the game pages, as
+      removing the old report model game_language_distribution did.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -16,36 +15,36 @@ models:
               - language
     columns:
       - name: app_id
-        description: Identifiant de l'application Steam concernée.
+        description: ID of the Steam application concerned.
         data_tests:
           - not_null
 
       - name: language
         description: >
-          Langue déclarée de la review (code langue Steam, ex. french,
-          english), ou 'unknown' si le payload source n'en contient pas.
+          Declared language of the review (Steam language code, e.g. french,
+          english), or 'unknown' if the source payload has none.
         data_tests:
           - not_null
 
       - name: total_reviews
-        description: Nombre de reviews de ce jeu écrites dans cette langue.
+        description: Number of reviews of this game written in this language.
         data_tests:
           - not_null
 
       - name: total_positive
         description: >
-          Nombre de reviews positives (voted_up) de ce jeu dans cette langue.
+          Number of positive reviews (voted_up) of this game in this language.
         data_tests:
           - not_null
 
       - name: pct_positive
-        description: Part de total_positive sur total_reviews, entre 0 et 1.
+        description: Share of total_positive over total_reviews, between 0 and 1.
         data_tests:
           - not_null
 
       - name: pct_of_total
         description: >
-          Part de total_reviews sur le total de reviews du jeu (toutes langues
-          confondues), entre 0 et 1.
+          Share of total_reviews over the game's total reviews (all languages
+          combined), between 0 and 1.
         data_tests:
           - not_null

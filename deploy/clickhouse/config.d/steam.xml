@@ -1,15 +1,15 @@
-<!-- Réglages serveur pour le CX33 (8 Go partagés avec Dagster, le site, Postgres). -->
+<!-- Server settings for the CX33 (8 GB shared with Dagster, the website, Postgres). -->
 <clickhouse>
     <max_server_memory_usage>3758096384</max_server_memory_usage>
     <timezone>UTC</timezone>
 
-    <!-- Caches réduits (défauts dimensionnés pour des serveurs dédiés). -->
+    <!-- Reduced caches (defaults are sized for dedicated servers). -->
     <mark_cache_size>268435456</mark_cache_size>
     <index_mark_cache_size>67108864</index_mark_cache_size>
     <uncompressed_cache_size>0</uncompressed_cache_size>
     <primary_index_cache_size>134217728</primary_index_cache_size>
 
-    <!-- BACKUP ... TO File('...') écrit sous ce dossier (disque local du VPS). -->
+    <!-- BACKUP ... TO File('...') writes under this directory (VPS local disk). -->
     <backups>
         <allowed_path>/backups/</allowed_path>
     </backups>
@@ -18,7 +18,7 @@
         <level>warning</level>
     </logger>
 
-    <!-- Journaux système bornés : sans TTL, ils grossissent sans fin. -->
+    <!-- Bounded system logs: without a TTL, they grow forever. -->
     <query_log replace="1">
         <database>system</database>
         <table>query_log</table>
@@ -31,7 +31,7 @@
         <engine>ENGINE = MergeTree PARTITION BY event_date ORDER BY event_time TTL event_date + INTERVAL 7 DAY</engine>
         <flush_interval_milliseconds>7500</flush_interval_milliseconds>
     </part_log>
-    <!-- Échantillons du profileur mémoire, pour les requêtes qui l'activent. -->
+    <!-- Memory profiler samples, for queries that enable it. -->
     <trace_log replace="1">
         <database>system</database>
         <table>trace_log</table>

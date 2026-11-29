@@ -1,9 +1,9 @@
-<!-- Compte de l'interface publique /play (clickhouse.steam.reviews) : lecture seule,
-     requêtes bornées. Monté en prod seulement, avec CLICKHOUSE_PLAY_PASSWORD. -->
+<!-- Account for the public /play interface (clickhouse.steam.reviews): read-only,
+     bounded queries. Mounted in prod only, with CLICKHOUSE_PLAY_PASSWORD. -->
 <clickhouse>
     <profiles>
         <play>
-            <!-- 2 : /play fixe ses propres réglages (format, limites de résultat). -->
+            <!-- 2: /play sets its own settings (format, result limits). -->
             <readonly>2</readonly>
             <max_threads>2</max_threads>
             <max_memory_usage>1073741824</max_memory_usage>

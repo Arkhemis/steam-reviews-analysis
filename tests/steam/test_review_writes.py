@@ -1,4 +1,4 @@
-"""Écritures du backfill et du recomptage de l'incrémental, jouées sur un vrai ClickHouse."""
+"""Backfill writes and incremental recount, run against a real ClickHouse."""
 
 import json
 
@@ -44,7 +44,7 @@ def test_mark_updates_each_game_with_its_own_values(
     assert counts(clickhouse) == {
         10: {
             "total_reviews_backfilled": 5,
-            # Le checkpoint ne recule jamais.
+            # The checkpoint never moves back.
             "last_seen_timestamp_updated": 900,
             "backfilled": True,
         },
@@ -57,7 +57,7 @@ def test_mark_updates_each_game_with_its_own_values(
 
 
 def test_reinserted_versions_are_deduplicated(clickhouse: ClickHouseResource) -> None:
-    """Un lot rejoué après un arrêt réinsère les mêmes versions."""
+    """A batch replayed after a stop re-inserts the same versions."""
     rows = reviews_to_rows(10, [review(1, 100), review(1, 200), review(2, 100)])
     insert_reviews(clickhouse, rows)
     insert_reviews(clickhouse, rows)
@@ -78,7 +78,7 @@ def test_reinserted_versions_are_deduplicated(clickhouse: ClickHouseResource) ->
 def test_recount_fixes_only_drifted_games(
     clickhouse: ClickHouseResource, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Un jeu par UPDATE : les corrections partent par tranches.
+    # One game per UPDATE: the fixes go out in slices.
     monkeypatch.setattr("orchestration.steam.incremental.PARAM_BATCH_SIZE", 1)
     clickhouse.command(
         "INSERT INTO steam_review_counts (app_id, total_reviews_backfilled, last_backfill_at) "
@@ -96,12 +96,12 @@ def test_recount_fixes_only_drifted_games(
         app_id: row["total_reviews_backfilled"]
         for app_id, row in counts(clickhouse).items()
     } == {
-        # Deux versions d'une même review ne comptent qu'une fois.
+        # Two versions of the same review only count once.
         10: 2,
         20: 1,
-        # Backfillé sans aucune review stockée : retombe à 0.
+        # Backfilled without any stored review: falls back to 0.
         30: 0,
-        # Jamais backfillé : le recomptage ne le touche pas.
+        # Never backfilled: the recount doesn't touch it.
         40: 5,
     }
 

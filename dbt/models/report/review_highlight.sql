@@ -1,11 +1,11 @@
--- Deux threads : chaque bloc inséré porte les textes des reviews.
--- Fusion sur la clé de tri commune : ni table de hachage ni débordement de clean.
+-- Two threads: each inserted block carries the review texts.
+-- Merge on the shared sort key: no hash table and no spilling of clean.
 {{ config(
     order_by='(app_id, rank_in_game)',
     query_settings={'max_threads': 2, 'join_algorithm': 'full_sorting_merge'},
 ) }}
 
--- Clés dans l'ordre du tri : sinon clean.steam_review est retriée en entier.
+-- Keys in sort order: otherwise clean.steam_review gets fully re-sorted.
 SELECT
     t.rank_in_game,
     t.pick,

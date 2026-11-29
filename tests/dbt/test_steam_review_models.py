@@ -1,4 +1,4 @@
-"""Modèle clean.steam_review rendu par Jinja, joué dans chDB (ClickHouse embarqué)."""
+"""clean.steam_review model rendered by Jinja, run in chDB (embedded ClickHouse)."""
 
 import json
 from datetime import UTC, datetime
@@ -41,7 +41,7 @@ def warehouse():
 
 
 def add_raw_reviews(warehouse, *rows) -> None:
-    """Lignes : jeu, review, jour de mise à jour, jour de chargement, payload."""
+    """Rows: game, review, update day, load day, payload."""
     values = [
         {
             "recommendation_id": recommendation_id,
@@ -91,7 +91,7 @@ def test_first_build_keeps_latest_update_then_latest_capture(warehouse) -> None:
         warehouse,
         (1, 10, "2026-09-01", "2026-09-02", review(votes_up=1)),
         (1, 10, "2026-09-05", "2026-09-06", review(votes_up=2)),
-        # Même version recapturée plus tard : la dernière capture gagne.
+        # Same version recaptured later: the last capture wins.
         (1, 10, "2026-09-05", "2026-09-07", review(votes_up=3)),
         (2, 10, "2026-09-01", "2026-09-03", review(votes_up=4, votes_funny=4294967295)),
     )
@@ -100,7 +100,7 @@ def test_first_build_keeps_latest_update_then_latest_capture(warehouse) -> None:
 
     assert reviews(warehouse, "app_id, recommendation_id, votes_up, votes_funny") == [
         {"app_id": 1, "recommendation_id": 10, "votes_up": 3, "votes_funny": None},
-        # uint32 de Steam ramené à sa valeur signée.
+        # Steam's uint32 brought back to its signed value.
         {"app_id": 2, "recommendation_id": 10, "votes_up": 4, "votes_funny": -1},
     ]
 
@@ -118,7 +118,7 @@ def test_incremental_rereads_the_overlap_without_duplicates(warehouse) -> None:
         (2, 10, "2026-09-01", "2026-09-22", review(votes_up=9)),
     )
 
-    # Deux passages : le second relit la marge de 2 jours.
+    # Two passes: the second re-reads the 2-day margin.
     build(warehouse, incremental=True)
     build(warehouse, incremental=True)
 
@@ -144,7 +144,7 @@ def test_parses_payload_types_and_absent_keys(warehouse) -> None:
                 review="☐ Graphics ✅ Good",
             ),
         ),
-        # Clés absentes (le type JSON supprime aussi les null) : NULL.
+        # Missing keys (the JSON type also drops nulls): NULL.
         (1, 11, "2026-09-01", "2026-09-02", {"language": "english"}),
     )
 
@@ -183,21 +183,21 @@ def test_parses_payload_types_and_absent_keys(warehouse) -> None:
     [
         ("english", "This game is shit.", True),
         ("english", "SHIT!", True),
-        # Pluriel accepté, mot plus long refusé : frontières de mot.
+        # Plural accepted, longer word rejected: word boundaries.
         ("english", "total bastards", True),
         ("english", "a classic shitake recipe", False),
         ("english", "Scunthorpe", False),
         ("english", "♥♥♥♥ this", True),
-        # Accents perdus en capitales.
+        # Accents lost in capitals.
         ("french", "ENCULES", True),
-        # Turc : RE2 ne rapproche pas İ de i sans la classe dédiée.
+        # Turkish: RE2 doesn't match İ with i without the dedicated class.
         ("turkish", "ZENCİ", True),
-        # Faux ami : « hell » est un mot ordinaire en allemand.
+        # False friend: "hell" is an ordinary word in German.
         ("german", "Das Spiel ist hell", False),
         ("german", "Scheiße", True),
-        # Langue sans liste : les gros mots anglais servent de repli.
+        # Language without a list: English swear words serve as fallback.
         ("unknownlang", "fuck", True),
-        # Langue collée : pas de frontière de mot.
+        # Glued language: no word boundary.
         ("schinese", "这游戏是垃圾啊", True),
         ("english", None, False),
     ],

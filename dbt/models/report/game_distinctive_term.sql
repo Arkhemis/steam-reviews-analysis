@@ -19,7 +19,7 @@ WITH cell_term AS (
 
 corpus_term AS (
 
-    -- Même polarité : retire le vocabulaire de la déception en général.
+    -- Same polarity: removes the vocabulary of disappointment in general.
     SELECT
         voted_up,
         lexeme,
@@ -64,7 +64,7 @@ confronted AS (
         toFloat64(cs.tokens) AS n_game,
         toFloat64(ks.tokens - cs.tokens) AS n_rest,
 
-        -- Prior de Dirichlet sur la fréquence du corpus : régularise les termes rares.
+        -- Dirichlet prior on corpus frequency: regularizes rare terms.
         toFloat64(k.occurrences) AS alpha_term,
         toFloat64(ks.tokens) AS alpha_total
 
@@ -115,7 +115,7 @@ ranked AS (
 
     SELECT
         *,
-        -- p décroît strictement avec |z| : même classement, en triant sur z.
+        -- p strictly decreases with |z|: same ranking, by sorting on z.
         row_number() OVER (
             PARTITION BY app_id, voted_up ORDER BY abs(z_score) DESC, lexeme ASC
         ) AS p_rank,
@@ -126,7 +126,7 @@ ranked AS (
 
 controlled AS (
 
-    -- Benjamini-Hochberg : plus grand rang k tel que p(k) <= k*q/m.
+    -- Benjamini-Hochberg: largest rank k such that p(k) <= k*q/m.
     SELECT
         *,
         maxIf(

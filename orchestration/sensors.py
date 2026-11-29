@@ -1,4 +1,4 @@
-"""Sensors transverses aux domaines (alerting)."""
+"""Cross-domain sensors (alerting)."""
 
 import os
 import time
@@ -7,7 +7,7 @@ import httpx
 from dagster import DefaultSensorStatus, RunFailureSensorContext, run_failure_sensor
 
 DEFAULT_DAGSTER_BASE_URL = "https://dagster.steam.reviews"
-# Discord tronque la description d'un embed à 4096 caractères.
+# Discord truncates an embed description to 4096 characters.
 MAX_DESCRIPTION_CHARS = 3500
 WEBHOOK_TIMEOUT_SECONDS = 10.0
 MAX_RETRIES = 3
@@ -15,7 +15,7 @@ BACKOFF_BASE_SECONDS = 2.0
 
 
 def _post_alert(context: RunFailureSensorContext, url: str, payload: dict) -> None:
-    """Poste sur Discord en retentant 429, 5xx et erreurs réseau."""
+    """Posts to Discord, retrying on 429, 5xx and network errors."""
     for attempt in range(1, MAX_RETRIES + 1):
         delay = BACKOFF_BASE_SECONDS**attempt
         try:
@@ -30,23 +30,23 @@ def _post_alert(context: RunFailureSensorContext, url: str, payload: dict) -> No
 
         if attempt == MAX_RETRIES:
             raise RuntimeError(
-                f"Discord injoignable après {MAX_RETRIES} essais : {reason}"
+                f"Discord unreachable after {MAX_RETRIES} attempts: {reason}"
             )
         context.log.warning(
-            f"Discord : {reason} ; retry {attempt}/{MAX_RETRIES} dans {delay:.0f}s"
+            f"Discord: {reason}; retry {attempt}/{MAX_RETRIES} in {delay:.0f}s"
         )
         time.sleep(delay)
 
 
 @run_failure_sensor(
     name="discord_run_failure_sensor",
-    description="Poste une alerte Discord à chaque run en échec du code location.",
+    description="Posts a Discord alert for every failed run of the code location.",
     default_status=DefaultSensorStatus.RUNNING,
 )
 def discord_run_failure_sensor(context: RunFailureSensorContext) -> None:
     webhook_url = os.environ.get("DISCORD_WEBHOOK_URL")
     if not webhook_url:
-        context.log.warning("DISCORD_WEBHOOK_URL absent : alerte Discord ignorée.")
+        context.log.warning("DISCORD_WEBHOOK_URL missing: Discord alert skipped.")
         return
 
     run = context.dagster_run
@@ -55,22 +55,22 @@ def discord_run_failure_sensor(context: RunFailureSensorContext) -> None:
         event.step_key for event in context.get_step_failure_events() if event.step_key
     ]
 
-    lines = [f"[Voir le run]({base_url}/runs/{run.run_id})"]
+    lines = [f"[View run]({base_url}/runs/{run.run_id})"]
     if failed_steps:
-        lines.append("**Étapes en échec** : " + ", ".join(sorted(set(failed_steps))))
+        lines.append("**Failed steps**: " + ", ".join(sorted(set(failed_steps))))
     lines.append(f"```\n{context.failure_event.message}\n```")
 
     mention_user_id = os.environ.get("DISCORD_MENTION_USER_ID")
-    # Le curseur avance même si le tick échoue : sans retries, l'alerte est perdue.
+    # The cursor advances even if the tick fails: without retries, the alert is lost.
     _post_alert(
         context,
         webhook_url,
         {
-            # Un embed seul ne notifie pas.
+            # An embed alone doesn't notify.
             "content": f"<@{mention_user_id}>" if mention_user_id else "",
             "embeds": [
                 {
-                    "title": f"❌ Run en échec : {run.job_name}",
+                    "title": f"❌ Run failed: {run.job_name}",
                     "description": "\n".join(lines)[:MAX_DESCRIPTION_CHARS],
                     "color": 0xE01E5A,
                 }

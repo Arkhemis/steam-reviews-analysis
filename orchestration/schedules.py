@@ -1,4 +1,4 @@
-"""Schedules transverses aux domaines (igdb + steam + dbt)."""
+"""Cross-domain schedules (igdb + steam + dbt)."""
 
 from dagster import DefaultScheduleStatus, ScheduleDefinition
 
