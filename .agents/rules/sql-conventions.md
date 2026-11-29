@@ -83,7 +83,7 @@ ClickHouse identifiers and JSON keys are case-sensitive: write a source column o
 
 ### S11 — Categorical labels in `UPPER_SNAKE_CASE`
 
-A label exposed as an enum (N21) is normalized in `clean`:
+A label exposed as an enum (N20) is normalized in `clean`:
 
 ❌ `replaceAll(upper(game_type), ' ', '_')` (`Pack / Addon` → `PACK_/_ADDON`)
 ✅ `replaceRegexpAll(upper(game_type), '[^A-Z0-9]+', '_')` (`PACK_ADDON`)

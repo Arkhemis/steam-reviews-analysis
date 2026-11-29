@@ -41,7 +41,7 @@ Why: a name that changes between layers forces the reader to open the SQL to fol
 
 ### L4 — Cast types and normalize values in `clean`, never downstream
 
-`trimBoth`, `lower` / `upper`, empty string to `NULL`, enum normalization (N21) and type casts happen in `clean`. `prep` and `report` read values that are already clean.
+`trimBoth`, `lower` / `upper`, empty string to `NULL`, enum normalization (N20) and type casts happen in `clean`. `prep` and `report` read values that are already clean.
 
 ❌ in prep or report: `lower(language)`, `nullIf(trimBoth(x), '')`
 
@@ -81,7 +81,7 @@ Why: a filter-free prep block serves every report; the same logic written in a r
 
 ### L9 — A missing value is `NULL`
 
-In `clean` and `prep`, never an empty string or a sentinel value (`'UNKNOWN'`, `0` for an unknown date). Placeholder labels are set in `report`, or by the website. Exception: amounts and counts are `0` (N22).
+In `clean` and `prep`, never an empty string or a sentinel value (`'UNKNOWN'`, `0` for an unknown date). Placeholder labels are set in `report`, or by the website. Exception: amounts and counts are `0` (N21).
 
 Why: `ifNull`, `coalesce` and `IS NULL` handle `NULL` natively, and a different treatment in each model complicates the reports.
 

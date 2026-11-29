@@ -85,16 +85,14 @@ The suffix gives the granularity and the type.
 
 ---
 
-## 6. Amounts and currencies
+## 6. Amounts
 
-**N19 — Amounts are `Decimal`**, never `Float64` (rounding errors: `0.1 + 0.2 = 0.30000000000000004`). An item or catalog price ends in `_price`.
-
-**N20 — USD has no suffix; the native currency takes `_local`.** An amount in its native currency is named `xyz_local`, with a `currency` column next to it. ❌ `price_usd` ✅ `price`
+**N19 — Amounts are `Decimal`**, never `Float64` (rounding errors: `0.1 + 0.2 = 0.30000000000000004`).
 
 ---
 
 ## 7. Values (from `clean` onwards)
 
-**N21 — Enum values are in `UPPER_SNAKE_CASE`** in `clean` and `prep`, including values produced by a macro or a `multiIf`: see S11 for the expression. Choose explicit values. A `report` model may relabel enums for its use.
+**N20 — Enum values are in `UPPER_SNAKE_CASE`** in `clean` and `prep`, including values produced by a macro or a `multiIf`: see S11 for the expression. Choose explicit values. A `report` model may relabel enums for its use.
 
-**N22 — Amounts and counts are never `NULL`: they are `0`.** Other numbers may be `0`. Only add the `ifNull` if the source really contains `NULL`s (S15). Any other missing value stays `NULL` (L9).
+**N21 — Amounts and counts are never `NULL`: they are `0`.** Other numbers may be `0`. Only add the `ifNull` if the source really contains `NULL`s (S15). Any other missing value stays `NULL` (L9).
