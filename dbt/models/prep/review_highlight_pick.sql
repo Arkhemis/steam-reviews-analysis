@@ -6,7 +6,7 @@
 
 -- Separate table: review_highlight joins this top without carrying the texts through the windows.
 -- A single read of clean: ClickHouse recomputes a CTE on every reference.
-WITH dlc AS (
+WITH dlc AS (  -- noqa: ST03
 
     SELECT steam_app_id
     FROM {{ ref('game_detail') }}

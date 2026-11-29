@@ -17,7 +17,7 @@
 
 -- 2 days of margin: re-read versions get merged.
 {% set since_query %}
-    SELECT toString(max(loaded_at) - INTERVAL 2 DAY) FROM {{ this }}
+    SELECT toString(max(loaded_at) - INTERVAL 2 DAY) FROM {{ this }} SETTINGS final = 0
 {% endset %}
 {% set since = run_query(since_query).columns[0].values()[0] if execute else '1970-01-01' %}
 {{ steam_review_parse(source('raw', 'steam_reviews'), where="loaded_at > '" ~ since ~ "'") }}
