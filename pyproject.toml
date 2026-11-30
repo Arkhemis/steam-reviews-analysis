@@ -17,7 +17,7 @@ dependencies = [
     "dbt-core>=1.9",
     "httpx>=0.28",
     "tenacity>=9.0",
-    "dbt-clickhouse==1.10.3",
+    "dbt-clickhouse==1.10.4",
     "clickhouse-connect>=0.9",
     "pycountry>=26.2.16",
 ]
