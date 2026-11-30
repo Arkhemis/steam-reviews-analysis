@@ -220,7 +220,7 @@ function lineageSpec() {
   Object.values(D.assets).forEach(a => {
     const k = kindOfAsset(a);
     const sub = a.type === "python" ? `${a.file.split("/").pop()} · ${a.resources.join(", ")}`
-      : [a.materialized, a.tests.length && `${a.tests.length} tests`, a.tags.includes("nlp") && "nlp"].filter(Boolean).join(" · ");
+      : [a.materialized, a.tests.length && `${a.tests.length} tests`].filter(Boolean).join(" · ");
     add({ id: a.id, lane: k, title: a.name, sub, glyph: GL[k], color: KIND[k].color });
   });
   Object.values(D.assets).forEach(a => {
@@ -808,7 +808,7 @@ function infraPanel(id) {
   return `<h2>${esc(notes[0])}</h2><p class="desc">${esc(notes[1])}</p>${graphLinks(id)}${notes[2] ? codeBlocks([{ label: "deploy/dagster.yaml", code: notes[2], lang: "yaml" }]) : ""}`;
 }
 function ciPanel(id) {
-  if (id === "dagster") return `<h2>Relance dbt après déploiement</h2><p class="desc">Le job « Run modified dbt models » compare le manifest du commit précédent au nouveau (dbt ls --select state:modified+ --exclude tag:nlp,state:unmodified), ouvre un tunnel SSH vers le webserver et appelle launchRun sur __ASSET_JOB avec ces modèles et leurs tests.</p>`;
+  if (id === "dagster") return `<h2>Relance dbt après déploiement</h2><p class="desc">Le job « Run modified dbt models » compare le manifest du commit précédent au nouveau (dbt ls --select state:modified+), ouvre un tunnel SSH vers le webserver et appelle launchRun sur __ASSET_JOB avec ces modèles et leurs tests.</p>`;
   if (id.startsWith("trigger:")) return `<h2>${esc(id.slice(8))}</h2>${graphLinks(id)}`;
   const wfId = id.split(":").slice(0, 2).join(":");
   const w = D.workflows.find(x => x.id === wfId);

@@ -1,21 +1,22 @@
 {{ config(order_by='(window_name, category, language, rank)') }}
 
 -- Anchored on the latest ingested date, like game_window_score.
+-- exception S3: a scalar is computed once and filters steam_review as a constant, without a join.
 WITH (SELECT max(review_date) FROM {{ ref('game_review_trend_daily') }}) AS latest,
 
 windows AS (
 
     SELECT
         'WEEK' AS window_name,
-        latest - 6 AS starts_on,
-        latest AS ends_on
+        latest - 6 AS start_date,
+        latest AS end_date
 
     UNION ALL
 
     SELECT
         'MONTH' AS window_name,
-        latest - 29 AS starts_on,
-        latest AS ends_on
+        latest - 29 AS start_date,
+        latest AS end_date
 
 ),
 
@@ -26,20 +27,20 @@ recent_reviews AS (
         recommendation_id,
         app_id,
         language,
-        votes_up,
-        votes_funny,
+        nb_votes_up,
+        nb_votes_funny,
         weighted_vote_score,
-        created_at,
+        creation_ts,
         arrayJoin(['FUNNY', 'HELPFUL']) AS category
     FROM {{ ref('steam_review') }}
     WHERE
-        created_at >= latest - 29
+        -- Start of the MONTH window, the wider one
+        creation_ts >= latest - 29
         AND review_text_length > {{ var('min_review_length', 20) }}
         AND NOT is_generic
-        AND language IS NOT NULL
 
-        -- Also discards negative votes_funny (uint32 from the API).
-        AND (votes_funny > 0 OR votes_up > 0)
+        -- Also discards negative nb_votes_funny (uint32 from the API).
+        AND (nb_votes_funny > 0 OR nb_votes_up > 0)
 
 ),
 
@@ -51,21 +52,21 @@ candidates AS (
         r.language AS language,
         r.app_id AS app_id,
         r.recommendation_id AS recommendation_id,
-        r.votes_up AS votes_up,
+        r.nb_votes_up AS nb_votes_up,
 
         if(
             r.category = 'FUNNY',
-            toDecimal128(r.votes_funny, 20),
+            toDecimal128(r.nb_votes_funny, 20),
             r.weighted_vote_score
         ) AS primary_score
 
     FROM recent_reviews AS r
     CROSS JOIN windows AS w
     WHERE
-        toDate(r.created_at) BETWEEN w.starts_on AND w.ends_on
+        toDate(r.creation_ts) BETWEEN w.start_date AND w.end_date
         AND (
-            (r.category = 'FUNNY' AND r.votes_funny > 0)
-            OR (r.category = 'HELPFUL' AND r.votes_up > 0)
+            (r.category = 'FUNNY' AND r.nb_votes_funny > 0)
+            OR (r.category = 'HELPFUL' AND r.nb_votes_up > 0)
         )
 
 ),
@@ -73,64 +74,54 @@ candidates AS (
 -- One review per game, otherwise a heavily reviewed game takes the whole podium.
 best_per_game AS (
 
-    SELECT
-        window_name,
-        category,
-        language,
-        app_id,
-        recommendation_id,
-        votes_up,
-        primary_score
+    SELECT *
     FROM candidates
     QUALIFY
         row_number() OVER (
             PARTITION BY window_name, category, language, app_id
-            ORDER BY primary_score DESC, votes_up DESC, recommendation_id ASC
+            ORDER BY primary_score DESC, nb_votes_up DESC, recommendation_id ASC
         ) = 1
 
 ),
 
-ranked AS (
+podium AS (
 
     SELECT
-        window_name,
-        category,
-        language,
-        app_id,
-        recommendation_id,
+        *,
         row_number() OVER (
             PARTITION BY window_name, category, language
-            ORDER BY primary_score DESC, votes_up DESC, recommendation_id ASC
+            ORDER BY primary_score DESC, nb_votes_up DESC, recommendation_id ASC
         ) AS rank
     FROM best_per_game
     QUALIFY rank <= {{ var('top_n_window_reviews', 5) }}
 
 ),
 
+-- ST03: only read through IN, which sqlfluff doesn't see.
 winner_keys AS (  -- noqa: ST03
 
     SELECT
         app_id,
         recommendation_id
-    FROM ranked
+    FROM podium
 
 ),
 
 -- IN on the sort key: only the winners' granules are read.
-winners AS (
+winner_reviews AS (
 
     SELECT
         recommendation_id,
         app_id,
         review_text,
         voted_up,
-        votes_up,
-        votes_funny,
+        nb_votes_up,
+        nb_votes_funny,
         weighted_vote_score,
         author_personaname,
         author_avatar,
         author_playtime_at_review_minutes,
-        created_at
+        creation_ts
     FROM {{ ref('steam_review') }}
     WHERE
         (app_id, recommendation_id) IN winner_keys
@@ -138,29 +129,30 @@ winners AS (
 )
 
 SELECT
-    k.window_name AS window_name,
-    k.category,
-    k.language,
-    toInt32(k.rank) AS rank,
-    w.starts_on,
-    w.ends_on,
+    p.window_name AS window_name,
+    p.category,
+    p.language,
+    toInt32(p.rank) AS rank,
+    w.start_date,
+    w.end_date,
 
+    -- exception S8: r.* would keep the r. prefix on the USING columns and on nb_votes_up, shared with podium (AL09).
     r.recommendation_id AS recommendation_id,
     r.app_id AS app_id,
     r.review_text,
 
     r.voted_up,
-    r.votes_up,
-    r.votes_funny,
+    r.nb_votes_up AS nb_votes_up,
+    r.nb_votes_funny,
     r.weighted_vote_score,
 
     r.author_personaname,
     r.author_avatar,
     r.author_playtime_at_review_minutes,
-    r.created_at
+    r.creation_ts
 
-FROM ranked AS k
+FROM podium AS p
 INNER JOIN windows AS w
     USING (window_name)
-INNER JOIN winners AS r
+INNER JOIN winner_reviews AS r
     USING (recommendation_id, app_id)

@@ -3,9 +3,8 @@ version: 2
 models:
   - name: language_review_score_global
     description: >
-      Global rollup of the intermediate model language_review_score: one row
-      per declared language, all games combined. Replaces the old report model
-      language_review_score, which aggregated directly from steam_review.
+      Volume and score of reviews per declared language, all games combined.
+      One row per language.
     data_tests:
       - unique:
           column_name: language
@@ -13,30 +12,30 @@ models:
       - name: language
         description: >
           Declared language of the review (Steam language code, e.g. french,
-          english), or 'unknown' if the source payload has none.
+          english).
         data_tests:
           - not_null
 
-      - name: total_reviews
+      - name: nb_reviews
         description: Total number of reviews in this language, all games combined.
         data_tests:
           - not_null
 
-      - name: total_positive
+      - name: nb_positive_reviews
         description: >
           Total number of positive reviews (voted_up) in this language, all
           games combined.
         data_tests:
           - not_null
 
-      - name: pct_positive
-        description: Share of total_positive over total_reviews, between 0 and 1.
+      - name: pct_positive_reviews
+        description: Share of nb_positive_reviews over nb_reviews, between 0 and 1.
         data_tests:
           - not_null
 
-      - name: pct_of_total
+      - name: pct_of_all_reviews
         description: >
-          Share of total_reviews over the total for all languages combined, between
+          Share of nb_reviews over the total for all languages combined, between
           0 and 1.
         data_tests:
           - not_null

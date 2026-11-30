@@ -3,23 +3,9 @@ version: 2
 models:
   - name: game_window_score
     description: >
-      Each game's score over the rolling windows the website shows: the
-      week, the thirty days, and the current year, each paired with the
-      period right before it — previous_week, previous_month — which serves
-      as its comparison point. One row per (window, game).
-
-      Without it, each podium re-aggregates game_review_trend_daily on display —
-      nearly 300,000 (game, day) rows for the current year, on every cache
-      expiry. The ranking only moves at the pipeline's pace: it belongs
-      here, not in the website's query.
-
-      No volume threshold is applied: total_reviews is there for the
-      consumer to set its own, which is not the same over seven days as over
-      a year.
-
-      Bounds are anchored on the latest ingested date, not on today's date;
-      starts_on and ends_on carry them so the website can display them
-      rather than recompute them.
+      Each game's score over the rolling windows the website shows (week,
+      month, year to date) and the period right before each. One row per
+      (window, game), with no volume threshold: the consumer sets its own.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -49,33 +35,31 @@ models:
         data_tests:
           - not_null
 
-      - name: starts_on
+      - name: start_date
         description: First day included in the window.
         data_tests:
           - not_null
 
-      - name: ends_on
+      - name: end_date
         description: >
-          Last day included in the window, i.e. the latest date present
-          in game_review_trend_daily. Same for WEEK, MONTH and
-          YEAR_TO_DATE; the comparison windows end the day before the
-          first day of theirs — PREVIOUS_WEEK seven days earlier,
-          PREVIOUS_MONTH thirty.
+          Last day included in the window: the latest ingested date for WEEK,
+          MONTH and YEAR_TO_DATE, the day before the current window for the
+          previous ones.
         data_tests:
           - not_null
 
-      - name: total_reviews
+      - name: nb_reviews
         description: Reviews received by the game during the window.
         data_tests:
           - not_null
 
-      - name: total_positive
+      - name: nb_positive_reviews
         description: Among them, those marked voted_up.
         data_tests:
           - not_null
 
-      - name: pct_positive
-        description: Share of total_positive over total_reviews, between 0 and 1.
+      - name: pct_positive_reviews
+        description: Share of nb_positive_reviews over nb_reviews, between 0 and 1.
         data_tests:
           - not_null
           - dbt_utils.accepted_range:

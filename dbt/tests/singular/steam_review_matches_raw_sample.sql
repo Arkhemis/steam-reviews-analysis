@@ -11,6 +11,7 @@
         SELECT app_id
         FROM {{ source('raw', 'steam_review_counts') }}
         WHERE total_reviews > 0
+        -- A different sample each day, the same all day long
         ORDER BY lower(hex(MD5(concat(toString(app_id), '{{ run_started_at.date() }}'))))
         LIMIT 20
     {% endset %}
@@ -21,10 +22,10 @@
         SELECT
             app_id,
             recommendation_id,
-            toDateTime(max(timestamp_updated), 'UTC') AS updated_at
+            toDateTime(max(timestamp_updated), 'UTC') AS update_ts
         FROM {{ source('raw', 'steam_reviews') }}
         WHERE app_id IN ({{ app_ids or 'NULL' }})
-        GROUP BY app_id, recommendation_id
+        GROUP BY ALL
 
     ),
 
@@ -33,7 +34,7 @@
         SELECT
             app_id,
             recommendation_id,
-            updated_at
+            update_ts
         FROM {{ ref('steam_review') }}
         WHERE app_id IN ({{ app_ids or 'NULL' }})
 
@@ -56,12 +57,12 @@
     )
 
     SELECT
-        'absente de clean' AS issue,
+        'missing from clean' AS issue,
         *
     FROM missing
     UNION ALL
     SELECT
-        'en trop dans clean' AS issue,
+        'unexpected in clean' AS issue,
         *
     FROM unexpected
 

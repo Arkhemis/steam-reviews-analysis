@@ -3,25 +3,9 @@ version: 2
 models:
   - name: review_window_highlight
     description: >
-      Featured reviews on the home page: for each rolling window
-      (week, month), each category (funny, helpful) and each language, the
-      five best-voted recent reviews. One row per (window,
-      category, language, rank).
-
-      A review is eligible if it was written during the window, exceeds
-      min_review_length characters (the same threshold as
-      review_highlight) and is not a generic checklist. A game
-      can hold only one spot per podium: its best review is
-      picked first, then games are ranked against each other.
-
-      Without this model, the website would have to scan clean.steam_review — a
-      table of several tens of GB, sorted by game rather than by date — on every
-      cache expiry. The scan is done here once a night, restricted
-      to the last thirty days.
-
-      Bounds are anchored on the latest date present in
-      game_review_trend_daily, not on today's date, as in
-      game_window_score.
+      Featured reviews of the home page: per rolling window (week, month),
+      category (funny, helpful) and language, the five best-voted recent
+      reviews, one per game. One row per (window, category, language, rank).
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -53,8 +37,8 @@ models:
       - name: category
         description: >
           Podium the review belongs to. FUNNY ranks by "funny" votes
-          (votes_funny), then votes_up; HELPFUL ranks by Steam's weighted
-          score (weighted_vote_score), then votes_up. The review ID breaks
+          (nb_votes_funny), then nb_votes_up; HELPFUL ranks by Steam's weighted
+          score (weighted_vote_score), then nb_votes_up. The review ID breaks
           any remaining ties.
         data_tests:
           - not_null
@@ -81,12 +65,12 @@ models:
                 min_value: 1
                 max_value: "{{ var('top_n_window_reviews', 5) }}"
 
-      - name: starts_on
+      - name: start_date
         description: First day included in the window.
         data_tests:
           - not_null
 
-      - name: ends_on
+      - name: end_date
         description: >
           Last day included in the window, i.e. the latest date present
           in game_review_trend_daily.
@@ -109,12 +93,12 @@ models:
       - name: voted_up
         description: True if the review is positive (recommended), false otherwise.
 
-      - name: votes_up
+      - name: nb_votes_up
         description: >
           Number of "helpful" votes received by the review. Strictly positive on
           the helpful podium.
 
-      - name: votes_funny
+      - name: nb_votes_funny
         description: >
           Number of "funny" votes received by the review. Strictly positive on
           the funny podium: the negative values clean inherits from the
@@ -132,9 +116,9 @@ models:
       - name: author_playtime_at_review_minutes
         description: Author's playtime at the time of the review, in minutes.
 
-      - name: created_at
+      - name: creation_ts
         description: >
           Review creation timestamp. Its date always falls between
-          starts_on and ends_on.
+          start_date and end_date.
         data_tests:
           - not_null

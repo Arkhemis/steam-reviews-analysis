@@ -6,9 +6,9 @@ macros:
       True if a review is crude: it keeps a run of Steam hearts
       ("♥♥♥♥") or a swear word spelled out in its language.
 
-      One RE2 regex per language, via multiIf: only the one for the
-      review's language is evaluated. Called in clean.steam_review, it is
-      computed there once per review.
+      Word lists per language, matched against the review's words: only
+      the review's own language is checked. Called once per review in
+      clean.steam_review.
     arguments:
       - name: text_column
         type: text

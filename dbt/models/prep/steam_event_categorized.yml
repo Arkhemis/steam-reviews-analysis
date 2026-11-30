@@ -24,22 +24,19 @@ models:
         data_tests:
           - not_null
 
-      - name: started_on
+      - name: start_date
         description: >
-          Event publication day, derived from started_at. It is the key for
+          Event publication day, derived from start_ts. It is the key for
           matching against game_review_trend_daily.review_date.
         data_tests:
           - not_null
 
       - name: event_category
         description: >
-          Announcement family, grouping the 27 event_type codes based on a
-          survey of headlines in prod: NEWS (53%), UPDATE (33%), PROMOTION,
-          RELEASE, STREAM, CROSS_PROMO, IN_GAME_EVENT, CONTEST, BETA, EXPO.
-          CROSS_PROMO (event_type 34) is kept apart because it is cross-promotion
-          between games from the same publisher, unrelated to the host game.
-          OTHER returns nothing today: it only exists for codes Steam
-          will add.
+          Announcement family grouped from event_type: NEWS, UPDATE,
+          PROMOTION, RELEASE, STREAM, CROSS_PROMO (cross-promotion between a
+          publisher's games), IN_GAME_EVENT, CONTEST, BETA, EXPO, or OTHER for
+          a code Steam adds later.
         data_tests:
           - not_null
           - accepted_values:
@@ -64,13 +61,13 @@ models:
         description: >
           Announcement body, in raw BBCode. It has not been cleaned yet.
 
-      - name: votes_up
+      - name: nb_votes_up
         description: Upvotes on the announcement.
 
-      - name: votes_down
+      - name: nb_votes_down
         description: Downvotes on the announcement.
 
-      - name: comment_count
+      - name: nb_comments
         description: Number of comments on the announcement.
 
       - name: image_urls

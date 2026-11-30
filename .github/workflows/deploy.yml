@@ -51,7 +51,7 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen --no-dev
 
-      # Downstream included, except unmodified nlp models, like daily_pipeline.
+      # Downstream included.
       - name: List modified models
         id: models
         env:
@@ -63,7 +63,7 @@ jobs:
           uv run dbt -q parse --project-dir "$before/dbt" --profiles-dir "$before/dbt"
           uv run dbt -q deps --project-dir dbt --profiles-dir dbt
           uv run dbt -q ls --project-dir dbt --profiles-dir dbt \
-            --resource-type model --select state:modified+ --exclude tag:nlp,state:unmodified \
+            --resource-type model --select state:modified+ \
             --state "$before/dbt/target" --output name > "$RUNNER_TEMP/models.txt"
           cat "$RUNNER_TEMP/models.txt"
           echo "count=$(grep -c . "$RUNNER_TEMP/models.txt" || true)" >> "$GITHUB_OUTPUT"

@@ -59,53 +59,53 @@ models:
       - name: tags
         description: Announcement tags (JSON array of strings).
 
-      - name: started_at
+      - name: start_ts
         description: >
           Event publication date, the anchor for matching against the review
-          curve. Differs from posted_at on two thirds of announcements (scheduled publishing).
+          curve. Differs from post_ts on two thirds of announcements (scheduled publishing).
         data_tests:
           - not_null
 
-      - name: posted_at
+      - name: post_ts
         description: Date the announcement body was posted.
 
-      - name: updated_at
+      - name: update_ts
         description: Date the announcement body was last modified.
 
-      - name: last_modified_at
+      - name: last_modification_ts
         description: Date the event was last modified.
 
-      - name: ended_at
+      - name: end_ts
         description: >
           Event end date, NULL when Steam gives none (a third of
           announcements): a one-off news item has no end, a promotion does.
 
-      - name: visible_from
+      - name: visibility_start_ts
         description: >
           Start of the announcement's display window, NULL on half of
-          announcements. Distinct from started_at, which is the event date.
+          announcements. Distinct from start_ts, which is the event date.
 
-      - name: visible_until
+      - name: visibility_end_ts
         description: >
           End of the display window, NULL on nearly all announcements.
 
-      - name: created_at
+      - name: creation_ts
         description: >
           Date the entry was created on Steam's side. Only set since
           2026, NULL on historical data.
 
-      - name: mod_reviewed_at
+      - name: moderation_review_ts
         description: >
           Date of Steam moderation review, NULL on a third of announcements.
 
-      - name: votes_up
+      - name: nb_votes_up
         description: Upvotes on the announcement.
 
-      - name: votes_down
+      - name: nb_votes_down
         description: Downvotes on the announcement.
 
-      - name: comment_count
+      - name: nb_comments
         description: Number of comments on the announcement.
 
-      - name: loaded_at
+      - name: load_ts
         description: Last payload change, rewritten by Dagster only if it changed.

@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: console_game_rating
+    description: US PS Store and Microsoft Store player rating per IGDB game. One row per (igdb_id, store), for rated games only.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - igdb_id
+              - store
+    columns:
+      - name: igdb_id
+        data_tests:
+          - not_null
+      - name: store
+        description: Store of the rating.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['PLAYSTATION', 'XBOX']
+      - name: avg_rating
+        description: Average rating out of 5, weighted by each product's number of ratings.
+      - name: nb_ratings
+        description: Number of ratings, across all the game's products on this store.
+      - name: platforms
+        description: Platforms covered by these ratings (PS4, PS5, Xbox One, PC…). A cross-gen product has a single rating for both.
+      - name: product_id
+        description: Most-rated product, the one to link to (PS Store concept, Microsoft Store product).
