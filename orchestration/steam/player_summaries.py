@@ -38,7 +38,8 @@ overdue_players AS (
 ),
 
 displayed_authors AS (
-    SELECT author_steamid AS steamid, rank_in_game AS rank
+    -- Same type on both sides: otherwise UNION ALL yields a Variant that min() rejects.
+    SELECT author_steamid AS steamid, toInt32(rank_in_game) AS rank
     FROM prep.review_highlight_pick
     UNION ALL
     SELECT author_steamid AS steamid, rank
