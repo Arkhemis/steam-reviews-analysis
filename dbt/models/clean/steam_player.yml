@@ -15,14 +15,20 @@ models:
 
       - name: personaname
         description: Player's current display name.
+        data_tests:
+          - not_null
 
       - name: profile_url
         description: URL of the player's Steam profile (vanity URL when set).
+        data_tests:
+          - not_null
 
       - name: avatar
         description: >
           Hash of the player's avatar, from which the website builds the
           avatars.steamstatic.com URL.
+        data_tests:
+          - not_null
 
       - name: country_code
         description: >
