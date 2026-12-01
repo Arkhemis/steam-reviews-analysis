@@ -20,6 +20,7 @@ SELECT
     s.nb_votes_funny,
     s.weighted_vote_score,
 
+    s.author_steamid,
     s.author_personaname,
     s.author_avatar,
     s.author_profile_url,
