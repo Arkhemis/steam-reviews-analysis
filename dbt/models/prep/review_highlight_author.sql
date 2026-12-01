@@ -5,13 +5,7 @@
 ) }}
 
 SELECT
-    p.recommendation_id AS recommendation_id,
-    p.app_id AS app_id,
-    p.update_ts AS update_ts,
-    p.author_steamid AS author_steamid,
-    p.rank_in_game AS rank_in_game,
-    p.pick AS pick,
-
+    p.*,
     pl.personaname,
     pl.profile_url,
     pl.avatar

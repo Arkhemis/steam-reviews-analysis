@@ -48,7 +48,7 @@ models:
 
       - name: author_avatar
         data_type: "Nullable(String)"
-        description: URL of the author's avatar.
+        description: Hash of the author's avatar, from which the website builds the URL.
 
       - name: author_persona_status
         data_type: "Nullable(String)"
