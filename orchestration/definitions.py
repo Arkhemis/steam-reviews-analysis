@@ -30,7 +30,7 @@ defs = Definitions.merge(
                 user=EnvVar("CLICKHOUSE_USER").get_value(),
                 password=EnvVar("CLICKHOUSE_PASSWORD").get_value(),
             ),
-            "steam": SteamResource(),
+            "steam": SteamResource(api_key=EnvVar("STEAM_API_KEY").get_value()),
             "console_stores": ConsoleStoreResource(),
             "igdb": IGDBResource(
                 client_id=EnvVar("IGDB_CLIENT_ID").get_value(),

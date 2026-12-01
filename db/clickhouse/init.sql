@@ -115,6 +115,17 @@ CREATE TABLE IF NOT EXISTS raw.steam_game_details (
 ORDER BY app_id;
 
 -- ---------------------------------------------------------------------------
+-- Steam profiles of review authors (GetPlayerSummaries)
+-- ---------------------------------------------------------------------------
+-- payload NULL: account missing from the response (deleted).
+CREATE TABLE IF NOT EXISTS raw.steam_player_summaries (
+    steamid   UInt64,
+    payload   Nullable(String) CODEC(ZSTD(3)),
+    loaded_at DateTime64(6, 'UTC') DEFAULT now64(6)
+) ENGINE = ReplacingMergeTree(loaded_at)
+ORDER BY steamid;
+
+-- ---------------------------------------------------------------------------
 -- LLM summaries of reviews per game
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS raw.game_review_summaries (
