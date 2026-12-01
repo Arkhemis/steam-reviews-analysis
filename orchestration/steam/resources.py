@@ -14,8 +14,11 @@ from pydantic import PrivateAttr
 # Beyond ~250 ids, the URL is too long (400).
 STORE_ITEMS_URL = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
 STORE_HOME_URL = "https://store.steampowered.com/"
+PLAYER_SUMMARIES_URL = "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/"
+# GetPlayerSummaries' cap per request.
+PLAYER_SUMMARIES_BATCH_SIZE = 100
 
-Lane = Literal["default", "items", "reviews"]
+Lane = Literal["default", "items", "reviews", "players"]
 
 
 @dataclass
@@ -49,11 +52,15 @@ class SteamApiError(Exception):
 
 
 class SteamResource(ConfigurableResource):
+    # Only the Web API (GetPlayerSummaries) requires a key.
+    api_key: str | None = None
     min_interval_seconds: float = 0.1
     rate_limit_pause_seconds: float = 300.0
     items_min_interval_seconds: float = 1.3
     # GetItems' 429 doesn't block the IP.
     items_rate_limit_pause_seconds: float = 5.0
+    # The Web API key is capped at 100,000 calls a day.
+    players_min_interval_seconds: float = 1.0
     max_retries: int = 7
     backoff_base_seconds: float = 2.0
     request_timeout_seconds: float = 20.0
@@ -69,7 +76,13 @@ class SteamResource(ConfigurableResource):
             "default": _LaneState(self.min_interval_seconds),
             "items": _LaneState(self.items_min_interval_seconds),
             "reviews": _LaneState(self.min_interval_seconds),
+            "players": _LaneState(self.players_min_interval_seconds),
         }
+
+    def _redact(self, text: object) -> str:
+        """The key travels in the URL, which httpx errors quote."""
+        text = str(text)
+        return text.replace(self.api_key, "***") if self.api_key else text
 
     def _throttle(self, lane: Lane) -> None:
         while True:
@@ -134,7 +147,7 @@ class SteamResource(ConfigurableResource):
                 attempt += 1
                 if attempt > self.max_retries:
                     logger.error(
-                        f"app_id={app_id}: giving up after {self.max_retries} retries ({exc})"
+                        f"app_id={app_id}: giving up after {self.max_retries} retries ({self._redact(exc)})"
                     )
                     raise
                 if (
@@ -146,7 +159,7 @@ class SteamResource(ConfigurableResource):
                     continue
                 delay = self.backoff_base_seconds**attempt
                 logger.warning(
-                    f"app_id={app_id}: error ({exc}); retry {attempt}/{self.max_retries} in {delay:.0f}s"
+                    f"app_id={app_id}: error ({self._redact(exc)}); retry {attempt}/{self.max_retries} in {delay:.0f}s"
                 )
                 time.sleep(delay)
 
@@ -231,3 +244,25 @@ class SteamResource(ConfigurableResource):
         if items is None:
             raise SteamApiError(app_ids[0], "HTTP 200", "response without store_items")
         return items
+
+    def get_player_summaries(self, steamids: list[int]) -> list[dict[str, Any]]:
+        """Public profiles of up to 100 players; deleted accounts are missing from the response."""
+        if not self.api_key:
+            raise ValueError("STEAM_API_KEY is not set")
+        try:
+            data = self._get(
+                PLAYER_SUMMARIES_URL,
+                {
+                    "key": self.api_key,
+                    "steamids": ",".join(str(steamid) for steamid in steamids),
+                },
+                app_id=0,
+                lane="players",
+            )
+        except httpx.HTTPError as exc:
+            # The original exception quotes the URL, key included.
+            raise SteamApiError(0, "HTTP error", self._redact(exc)) from None
+        players = data.get("response", {}).get("players")
+        if players is None:
+            raise SteamApiError(0, "HTTP 200", "response without players")
+        return players
