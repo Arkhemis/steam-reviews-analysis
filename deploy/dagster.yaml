@@ -30,6 +30,7 @@ run_launcher:
       - CLICKHOUSE_PASSWORD
       - IGDB_CLIENT_ID
       - IGDB_CLIENT_SECRET
+      - STEAM_API_KEY
     network: steam-reviews-analysis_default
     container_kwargs:
       # Shared with the webserver, otherwise run stdout/stderr is lost.

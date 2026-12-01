@@ -19,7 +19,9 @@ INSERT_EVERY_BATCHES = 50
 
 # Authors never fetched first, then the night's slice of the cycle:
 # steamid % cycle_days = day number % cycle_days, so each author comes back
-# every cycle_days nights and every night carries the same load.
+# every cycle_days nights and every night carries the same load. A profile
+# older than a cycle (failed batch, run over its cap) is taken back on the
+# next run.
 # review_window_highlight is read from its previous build: it is built after
 # this asset, its new winners get their profile the next night.
 SELECT_AUTHORS_SQL = """
@@ -27,6 +29,12 @@ WITH
 fetched_players AS (
     SELECT steamid
     FROM steam_player_summaries
+),
+
+overdue_players AS (
+    SELECT steamid
+    FROM steam_player_summaries
+    WHERE loaded_at < now() - INTERVAL {cycle_days:UInt32} + 1 DAY
 ),
 
 displayed_authors AS (
@@ -44,6 +52,7 @@ WHERE
     AND (
         steamid NOT IN fetched_players
         OR steamid % {cycle_days:UInt32} = toRelativeDayNum(today()) % {cycle_days:UInt32}
+        OR steamid IN overdue_players
     )
 GROUP BY steamid
 ORDER BY steamid IN fetched_players, min(rank), steamid
@@ -134,7 +143,8 @@ def steam_player_summaries(
         raise RuntimeError(f"All {batches_failed} batches failed")
     if batches_failed:
         context.log.warning(
-            f"{batches_failed} batches failed, picked up on the next run"
+            f"{batches_failed} batches failed, picked up on the next run "
+            f"(after {config.cycle_days + 1} days for an already fetched profile)"
         )
 
     return MaterializeResult(
