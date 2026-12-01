@@ -59,8 +59,9 @@ class SteamResource(ConfigurableResource):
     items_min_interval_seconds: float = 1.3
     # GetItems' 429 doesn't block the IP.
     items_rate_limit_pause_seconds: float = 5.0
-    # The Web API key is capped at 100,000 calls a day.
-    players_min_interval_seconds: float = 1.0
+    # The Web API key is capped at 100,000 calls a day, but one call a second
+    # already gets 429s after about 800 calls.
+    players_min_interval_seconds: float = 4.0
     max_retries: int = 7
     backoff_base_seconds: float = 2.0
     request_timeout_seconds: float = 20.0
