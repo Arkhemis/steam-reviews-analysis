@@ -118,6 +118,7 @@ winner_reviews AS (
         nb_votes_up,
         nb_votes_funny,
         weighted_vote_score,
+        author_steamid,
         author_personaname,
         author_avatar,
         author_playtime_at_review_minutes,
@@ -125,6 +126,26 @@ winner_reviews AS (
     FROM {{ ref('steam_review') }}
     WHERE
         (app_id, recommendation_id) IN winner_keys
+
+),
+
+-- ST03: only read through IN, which sqlfluff doesn't see.
+winner_authors AS (  -- noqa: ST03
+
+    SELECT author_steamid
+    FROM winner_reviews
+
+),
+
+-- IN on the sort key: the join doesn't hash every player.
+winner_players AS (
+
+    SELECT
+        steamid,
+        personaname,
+        avatar
+    FROM {{ ref('steam_player') }}
+    WHERE steamid IN winner_authors
 
 )
 
@@ -146,8 +167,10 @@ SELECT
     r.nb_votes_funny,
     r.weighted_vote_score,
 
-    r.author_personaname,
-    r.author_avatar,
+    r.author_steamid,
+    -- GetAppReviews no longer sends the author's profile: the review's copy only fills older reviews.
+    coalesce(pl.personaname, r.author_personaname) AS author_personaname,
+    coalesce(pl.avatar, r.author_avatar) AS author_avatar,
     r.author_playtime_at_review_minutes,
     r.creation_ts
 
@@ -156,3 +179,5 @@ INNER JOIN windows AS w
     USING (window_name)
 INNER JOIN winner_reviews AS r
     USING (recommendation_id, app_id)
+LEFT JOIN winner_players AS pl
+    ON r.author_steamid = pl.steamid

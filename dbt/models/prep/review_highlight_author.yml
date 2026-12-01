@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: review_highlight_author
+    description: >
+      review_highlight_pick with the current Steam profile of each review's
+      author, still without the texts. NULL profile columns: author not
+      fetched yet, or deleted account.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - app_id
+              - recommendation_id
+    columns:
+      - name: recommendation_id
+        description: Steam review ID.
+        data_tests:
+          - not_null
+
+      - name: app_id
+        description: ID of the Steam application concerned.
+        data_tests:
+          - not_null
+
+      - name: update_ts
+        description: Date of the review's latest version, join key with steam_review.
+
+      - name: author_steamid
+        description: Steam ID (64-bit) of the review author.
+
+      - name: rank_in_game
+        description: See review_highlight_pick.
+
+      - name: pick
+        description: See review_highlight_pick.
+
+      - name: personaname
+        description: Author's current display name.
+
+      - name: profile_url
+        description: URL of the author's Steam profile.
+
+      - name: avatar
+        description: Hash of the author's current avatar.

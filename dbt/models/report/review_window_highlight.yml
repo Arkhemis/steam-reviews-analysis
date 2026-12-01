@@ -107,11 +107,16 @@ models:
       - name: weighted_vote_score
         description: Weighted relevance score used by Steam to sort reviews.
 
+      - name: author_steamid
+        description: Steam ID (64-bit) of the review author.
+
       - name: author_personaname
-        description: Author's display name at the time of the review.
+        description: >
+          Author's current display name, else the one sent with the review;
+          NULL for an author whose profile isn't fetched yet.
 
       - name: author_avatar
-        description: URL of the author's avatar.
+        description: Hash of the author's avatar, same fallback as author_personaname.
 
       - name: author_playtime_at_review_minutes
         description: Author's playtime at the time of the review, in minutes.
