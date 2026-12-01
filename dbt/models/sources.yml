@@ -216,6 +216,26 @@ sources:
                   - app_id
                   - language
 
+      - name: steam_player_summaries
+        description: >
+          Steam profiles of the authors of the reviews shown on the website,
+          one row per load.
+        config:
+          meta:
+            dagster:
+              asset_key: ['steam_player_summaries']
+        columns:
+          - name: steamid
+            description: Steam ID (64-bit) of the player.
+            data_tests:
+              - not_null
+          - name: payload
+            description: >
+              Raw JSON player from ISteamUser/GetPlayerSummaries (String), NULL
+              when Steam no longer returns the account.
+          - name: loaded_at
+            description: Dagster load timestamp.
+
       - name: playstation_store_ratings
         description: Average player rating (out of 5) per US PS Store concept.
         config:

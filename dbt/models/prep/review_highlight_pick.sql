@@ -21,6 +21,7 @@ ranked_reviews AS (
         recommendation_id,
         app_id,
         update_ts,
+        author_steamid,
         language,
         voted_up,
         nb_votes_funny,
@@ -81,6 +82,7 @@ SELECT
     recommendation_id,
     app_id,
     update_ts,
+    author_steamid,
     rank_in_game,
     multiIf(
         rank_in_game <= {{ var('top_n_reviews', 30) }}, 'USEFUL',
