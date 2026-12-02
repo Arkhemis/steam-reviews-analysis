@@ -10,9 +10,18 @@ steam.reviews {
 	}
 }
 
+# Login page for dagster and db. Redirects to Pocket ID (homelab), local account as fallback.
+auth.steam.reviews {
+	reverse_proxy tinyauth:3000
+
+	log {
+		output file /var/log/caddy/admin-access.log
+	}
+}
+
 dagster.steam.reviews {
-	basicauth {
-		{$ADMIN_BASICAUTH_USER} {$ADMIN_BASICAUTH_HASH}
+	forward_auth tinyauth:3000 {
+		uri /api/auth/caddy
 	}
 
 	reverse_proxy dagster-webserver:3000
@@ -23,8 +32,8 @@ dagster.steam.reviews {
 }
 
 db.steam.reviews {
-	basicauth {
-		{$ADMIN_BASICAUTH_USER} {$ADMIN_BASICAUTH_HASH}
+	forward_auth tinyauth:3000 {
+		uri /api/auth/caddy
 	}
 
 	reverse_proxy dbgate:3000
@@ -34,7 +43,7 @@ db.steam.reviews {
 	}
 }
 
-# No basicauth: /play sends "Authorization: never". Only the play account (read-only) gets through.
+# No tinyauth: /play sends "Authorization: never". Only the play account (read-only) gets through.
 clickhouse.steam.reviews {
 	uri query user play
 

@@ -67,15 +67,42 @@ services:
       clickhouse:
         condition: service_healthy
 
+  # Login page on auth.steam.reviews: Caddy asks it on every request to dagster and db whether the session is open.
+  tinyauth:
+    image: ghcr.io/tinyauthapp/tinyauth:v5
+    restart: unless-stopped
+    environment:
+      TINYAUTH_APPURL: https://auth.steam.reviews
+      TINYAUTH_AUTH_SECURECOOKIE: "true"
+      # One week, then the Pocket ID passkey is asked again.
+      TINYAUTH_AUTH_SESSIONEXPIRY: 604800
+      # Fallback when the homelab is down: open auth.steam.reviews directly, it shows the login form.
+      TINYAUTH_AUTH_USERS: ${TINYAUTH_USERS:?}
+      TINYAUTH_ANALYTICS_ENABLED: "false"
+      TINYAUTH_OAUTH_AUTOREDIRECT: pocketid
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_NAME: Pocket ID
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_CLIENTID: ${TINYAUTH_POCKETID_CLIENT_ID:?}
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_CLIENTSECRET: ${TINYAUTH_POCKETID_CLIENT_SECRET:?}
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_AUTHURL: ${TINYAUTH_POCKETID_URL:?}/authorize
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_TOKENURL: ${TINYAUTH_POCKETID_URL:?}/api/oidc/token
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_USERINFOURL: ${TINYAUTH_POCKETID_URL:?}/api/oidc/userinfo
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_REDIRECTURL: https://auth.steam.reviews/api/oauth/callback/pocketid
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_SCOPES: openid email profile groups
+      # Pocket ID users outside admins are refused. Local users skip this check.
+      TINYAUTH_APPS_DAGSTER_CONFIG_DOMAIN: dagster.steam.reviews
+      TINYAUTH_APPS_DAGSTER_OAUTH_GROUPS: admins
+      TINYAUTH_APPS_DB_CONFIG_DOMAIN: db.steam.reviews
+      TINYAUTH_APPS_DB_OAUTH_GROUPS: admins
+    volumes:
+      # Sessions only: if lost, log in again.
+      - tinyauth_data:/data
+
   caddy:
     image: caddy:2
     restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
-    environment:
-      ADMIN_BASICAUTH_USER: ${ADMIN_BASICAUTH_USER}
-      ADMIN_BASICAUTH_HASH: ${ADMIN_BASICAUTH_HASH}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -85,9 +112,11 @@ services:
       - website
       - dagster-webserver
       - dbgate
+      - tinyauth
       - clickhouse
 
 volumes:
   caddy_data:
   caddy_config:
   dbgate_data:
+  tinyauth_data:
