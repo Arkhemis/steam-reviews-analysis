@@ -59,9 +59,10 @@ class SteamResource(ConfigurableResource):
     items_min_interval_seconds: float = 1.3
     # GetItems' 429 doesn't block the IP.
     items_rate_limit_pause_seconds: float = 5.0
-    # The Web API key is capped at 100,000 calls a day, but one call a second
-    # already gets 429s after about 800 calls.
-    players_min_interval_seconds: float = 4.0
+    # The Web API key is capped at 100,000 calls a day, but in practice holds
+    # about one call every 10 s: faster, 429s throttle down to that rate anyway.
+    players_min_interval_seconds: float = 10.0
+    players_rate_limit_pause_seconds: float = 3600.0
     max_retries: int = 7
     backoff_base_seconds: float = 2.0
     request_timeout_seconds: float = 20.0
@@ -102,11 +103,10 @@ class SteamResource(ConfigurableResource):
 
     def _on_rate_limited(self, lane: Lane, app_id: int) -> None:
         # The 429 applies to the whole IP: the endpoint freezes for all threads.
-        pause = (
-            self.items_rate_limit_pause_seconds
-            if lane == "items"
-            else self.rate_limit_pause_seconds
-        )
+        pause = {
+            "items": self.items_rate_limit_pause_seconds,
+            "players": self.players_rate_limit_pause_seconds,
+        }.get(lane, self.rate_limit_pause_seconds)
         with self._lock:
             state = self._lanes[lane]
             now = time.monotonic()
