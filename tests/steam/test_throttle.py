@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from orchestration.steam import resources
-from orchestration.steam.resources import SteamResource
+from orchestration.steam.resources import SteamApiError, SteamResource
 
 
 def steam_with_transport(handler) -> SteamResource:
@@ -106,6 +106,16 @@ def test_429_on_players_pauses_an_hour(clock):
     steam.get_player_summaries([76561198000000001])
 
     assert clock.now - start == pytest.approx(3600)
+
+
+def test_giving_up_on_a_429_still_pauses_the_lane(clock):
+    steam = steam_with_transport(
+        lambda request: httpx.Response(429, json={"response": {}})
+    )
+    with pytest.raises(SteamApiError):
+        steam.get_player_summaries([76561198000000001])
+
+    assert steam._lanes["players"].paused_until == pytest.approx(clock.now + 3600)
 
 
 def test_a_slot_reserved_before_a_429_waits_for_the_pause(clock, monkeypatch):

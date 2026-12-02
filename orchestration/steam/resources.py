@@ -146,17 +146,20 @@ class SteamResource(ConfigurableResource):
                 return read(resp)
             except (httpx.TransportError, httpx.HTTPStatusError, ValueError) as exc:
                 attempt += 1
+                rate_limited = (
+                    isinstance(exc, httpx.HTTPStatusError)
+                    and exc.response.status_code == 429
+                )
+                # Even when giving up: the next call must wait for the pause.
+                if rate_limited:
+                    self._on_rate_limited(lane, app_id)
                 if attempt > self.max_retries:
                     logger.error(
                         f"app_id={app_id}: giving up after {self.max_retries} retries ({self._redact(exc)})"
                     )
                     raise
-                if (
-                    isinstance(exc, httpx.HTTPStatusError)
-                    and exc.response.status_code == 429
-                ):
+                if rate_limited:
                     # No sleep here: the next slot falls after the pause.
-                    self._on_rate_limited(lane, app_id)
                     continue
                 delay = self.backoff_base_seconds**attempt
                 logger.warning(
