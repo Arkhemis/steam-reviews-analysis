@@ -10,7 +10,7 @@ steam_events_full_refresh_job = dg.define_asset_job(
     config=dg.RunConfig(ops={"steam_events": SteamEventsConfig(full_refresh=True)}),
 )
 
-# ~48,000 calls at 1 request/s: about 13 h, under the key's 100,000 calls a day.
+# ~47,000 calls at one every 10 s: about 5 days.
 steam_player_summaries_backfill_job = dg.define_asset_job(
     name="steam_player_summaries_backfill",
     selection=dg.AssetSelection.assets("steam_player_summaries"),

@@ -59,9 +59,10 @@ class SteamResource(ConfigurableResource):
     items_min_interval_seconds: float = 1.3
     # GetItems' 429 doesn't block the IP.
     items_rate_limit_pause_seconds: float = 5.0
-    # The Web API key is capped at 100,000 calls a day, but one call a second
-    # already gets 429s after about 800 calls.
-    players_min_interval_seconds: float = 4.0
+    # The Web API key is capped at 100,000 calls a day, but in practice holds
+    # about one call every 10 s: faster, 429s throttle down to that rate anyway.
+    players_min_interval_seconds: float = 10.0
+    players_rate_limit_pause_seconds: float = 3600.0
     max_retries: int = 7
     backoff_base_seconds: float = 2.0
     request_timeout_seconds: float = 20.0
@@ -102,11 +103,10 @@ class SteamResource(ConfigurableResource):
 
     def _on_rate_limited(self, lane: Lane, app_id: int) -> None:
         # The 429 applies to the whole IP: the endpoint freezes for all threads.
-        pause = (
-            self.items_rate_limit_pause_seconds
-            if lane == "items"
-            else self.rate_limit_pause_seconds
-        )
+        pause = {
+            "items": self.items_rate_limit_pause_seconds,
+            "players": self.players_rate_limit_pause_seconds,
+        }.get(lane, self.rate_limit_pause_seconds)
         with self._lock:
             state = self._lanes[lane]
             now = time.monotonic()
@@ -146,17 +146,20 @@ class SteamResource(ConfigurableResource):
                 return read(resp)
             except (httpx.TransportError, httpx.HTTPStatusError, ValueError) as exc:
                 attempt += 1
+                rate_limited = (
+                    isinstance(exc, httpx.HTTPStatusError)
+                    and exc.response.status_code == 429
+                )
+                # Even when giving up: the next call must wait for the pause.
+                if rate_limited:
+                    self._on_rate_limited(lane, app_id)
                 if attempt > self.max_retries:
                     logger.error(
                         f"app_id={app_id}: giving up after {self.max_retries} retries ({self._redact(exc)})"
                     )
                     raise
-                if (
-                    isinstance(exc, httpx.HTTPStatusError)
-                    and exc.response.status_code == 429
-                ):
+                if rate_limited:
                     # No sleep here: the next slot falls after the pause.
-                    self._on_rate_limited(lane, app_id)
                     continue
                 delay = self.backoff_base_seconds**attempt
                 logger.warning(

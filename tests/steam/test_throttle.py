@@ -4,11 +4,11 @@ import httpx
 import pytest
 
 from orchestration.steam import resources
-from orchestration.steam.resources import SteamResource
+from orchestration.steam.resources import SteamApiError, SteamResource
 
 
 def steam_with_transport(handler) -> SteamResource:
-    steam = SteamResource(min_interval_seconds=0.1)
+    steam = SteamResource(min_interval_seconds=0.1, api_key="key")
     steam.setup_for_execution(None)
     steam._client = httpx.Client(transport=httpx.MockTransport(handler))
     return steam
@@ -93,6 +93,29 @@ def test_429_on_store_items_leaves_reviews_running(clock):
     start = clock.now
     steam.get_all_reviews(730)
     assert clock.now - start < 1
+
+
+def test_429_on_players_pauses_an_hour(clock):
+    responses = iter([429, 200])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(next(responses), json={"response": {"players": []}})
+
+    steam = steam_with_transport(handler)
+    start = clock.now
+    steam.get_player_summaries([76561198000000001])
+
+    assert clock.now - start == pytest.approx(3600)
+
+
+def test_giving_up_on_a_429_still_pauses_the_lane(clock):
+    steam = steam_with_transport(
+        lambda request: httpx.Response(429, json={"response": {}})
+    )
+    with pytest.raises(SteamApiError):
+        steam.get_player_summaries([76561198000000001])
+
+    assert steam._lanes["players"].paused_until == pytest.approx(clock.now + 3600)
 
 
 def test_a_slot_reserved_before_a_429_waits_for_the_pause(clock, monkeypatch):
