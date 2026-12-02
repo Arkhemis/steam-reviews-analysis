@@ -438,7 +438,7 @@ def caddy_hosts() -> list[dict]:
                 "host": m.group(1),
                 "upstream": target.group(1) if target else None,
                 "port": target.group(2) if target else None,
-                "basicauth": "basicauth" in m.group(2),
+                "auth": "forward_auth" in m.group(2),
                 "block": m.group(0),
             }
         )
