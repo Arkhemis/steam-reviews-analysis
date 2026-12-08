@@ -37,6 +37,11 @@ services:
       CLICKHOUSE_PORT: "8123"
       CLICKHOUSE_USER: ${CLICKHOUSE_USER}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      GAMENTIX_EMBEDDINGS_DIR: /embeddings
+    # Word vectors of the guessing game, trained by scripts/train_embeddings.py
+    # on a workstation and copied here by hand.
+    volumes:
+      - /home/deploy/data/embeddings:/embeddings:ro
     depends_on:
       clickhouse:
         condition: service_healthy
