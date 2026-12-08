@@ -44,7 +44,11 @@ def steam_game_details(
     for batch in itertools.batched(app_ids, GAME_DETAILS_BATCH_SIZE):
         scanned += len(batch)
         try:
-            items = steam.get_store_items(list(batch))
+            items = steam.get_store_items(
+                list(batch),
+                # basic_info carries the developers and publishers.
+                {"include_release": True, "include_basic_info": True},
+            )
         except Exception:
             context.log.exception(f"Batch starting at app_id={batch[0]} failed")
             batches_failed += 1

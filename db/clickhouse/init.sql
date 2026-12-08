@@ -115,6 +115,18 @@ CREATE TABLE IF NOT EXISTS raw.steam_game_details (
 ORDER BY app_id;
 
 -- ---------------------------------------------------------------------------
+-- "About This Game" text per game and language (GetItems, BBCode)
+-- ---------------------------------------------------------------------------
+-- description_bbcode NULL: page without a description.
+CREATE TABLE IF NOT EXISTS raw.steam_game_descriptions (
+    app_id             UInt32,
+    language           LowCardinality(String),
+    description_bbcode Nullable(String) CODEC(ZSTD(3)),
+    loaded_at          DateTime64(6, 'UTC') DEFAULT now64(6)
+) ENGINE = ReplacingMergeTree(loaded_at)
+ORDER BY (app_id, language);
+
+-- ---------------------------------------------------------------------------
 -- Steam profiles of review authors (GetPlayerSummaries)
 -- ---------------------------------------------------------------------------
 -- payload NULL: account missing from the response (deleted).

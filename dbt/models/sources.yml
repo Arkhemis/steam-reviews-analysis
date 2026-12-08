@@ -186,6 +186,36 @@ sources:
           - name: loaded_at
             description: Dagster load timestamp.
 
+      - name: steam_game_descriptions
+        description: >
+          "About This Game" text of the games on the store, one row per game and
+          language. Steam answers in English when a game has no translation.
+        config:
+          meta:
+            dagster:
+              asset_key: ['steam_game_descriptions']
+        columns:
+          - name: app_id
+            description: Steam application ID.
+            data_tests:
+              - not_null
+          - name: language
+            description: Steam language code of the request (english, french…).
+            data_tests:
+              - not_null
+          - name: description_bbcode
+            description: >
+              full_description_bbcode from IStoreBrowseService/GetItems, NULL when
+              the page has no description.
+          - name: loaded_at
+            description: Dagster load timestamp.
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns:
+                  - app_id
+                  - language
+
       - name: playstation_store_ratings
         description: Average player rating (out of 5) per US PS Store concept.
         config:

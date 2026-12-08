@@ -225,19 +225,22 @@ class SteamResource(ConfigurableResource):
     def get_store_items(
         self,
         app_ids: list[int],
+        data_request: dict[str, bool],
+        language: str = "english",
         country_code: str = "US",
     ) -> list[dict[str, Any]]:
+        """Texts come in `language` only: Steam ignores a list of languages."""
         data = self._get(
             STORE_ITEMS_URL,
             {
                 "input_json": json.dumps(
                     {
                         "ids": [{"appid": app_id} for app_id in app_ids],
-                        "context": {"country_code": country_code},
-                        "data_request": {
-                            "include_release": True,
-                            "include_basic_info": True,
+                        "context": {
+                            "language": language,
+                            "country_code": country_code,
                         },
+                        "data_request": data_request,
                     }
                 )
             },
