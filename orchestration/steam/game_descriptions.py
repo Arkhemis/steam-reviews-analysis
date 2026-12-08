@@ -16,25 +16,27 @@ from orchestration.steam.resources import SteamResource
 
 DESCRIPTIONS_BATCH_SIZE = 200
 
-# Games never fetched in that language first, then the night's slice of the
-# cycle: app_id % cycle_days = day number % cycle_days, so each description
-# comes back every cycle_days nights and every night carries the same load.
-# A description older than a cycle (failed batch) is taken back on the next run.
+# Games missing a language first, then the night's slice of the cycle:
+# app_id % cycle_days = day number % cycle_days, so each game comes back every
+# cycle_days nights and every night carries the same load. A game whose oldest
+# description is older than a cycle (failed batch) is taken back on the next run.
 # type 0 = game, success 1 = page still on the store.
 SELECT_APPS_SQL = """
 WITH
 fetched_apps AS (
     SELECT app_id
     FROM steam_game_descriptions
-    WHERE language = {language:String}
+    WHERE language IN {languages:Array(String)}
+    GROUP BY ALL
+    HAVING count() = length({languages:Array(String)})
 ),
 
 overdue_apps AS (
     SELECT app_id
     FROM steam_game_descriptions
-    WHERE
-        language = {language:String}
-        AND loaded_at < now() - INTERVAL {cycle_days:UInt32} + 1 DAY
+    WHERE language IN {languages:Array(String)}
+    GROUP BY ALL
+    HAVING min(loaded_at) < now() - INTERVAL {cycle_days:UInt32} + 1 DAY
 )
 
 SELECT app_id
@@ -74,7 +76,8 @@ def description_rows(
         '"About This Game" text (BBCode) of the games on the store, one row per '
         "game and language -> raw.steam_game_descriptions. Steam answers in "
         "English when a game has no translation. Missing descriptions first, "
-        "then one slice of games per night, each coming back every cycle_days nights."
+        "then one slice of games per night, each coming back every cycle_days nights. "
+        "A game's languages are fetched and written together."
     ),
 )
 def steam_game_descriptions(
@@ -83,66 +86,69 @@ def steam_game_descriptions(
     steam: SteamResource,
     clickhouse: ClickHouseResource,
 ) -> MaterializeResult:
+    app_ids = [
+        row["app_id"]
+        for row in clickhouse.query(
+            SELECT_APPS_SQL,
+            {"languages": config.languages, "cycle_days": config.cycle_days},
+        )
+    ]
+    total = len(app_ids)
+    context.log.info(
+        f"Descriptions of {total} games in {', '.join(config.languages)} "
+        f"(batches of {DESCRIPTIONS_BATCH_SIZE})"
+    )
+
     scanned = 0
     missing = 0
     batches_failed = 0
+    start = time.monotonic()
 
-    for language in config.languages:
-        app_ids = [
-            row["app_id"]
-            for row in clickhouse.query(
-                SELECT_APPS_SQL,
-                {"language": language, "cycle_days": config.cycle_days},
-            )
-        ]
-        total = len(app_ids)
-        context.log.info(
-            f"{language}: descriptions of {total} games "
-            f"(batches of {DESCRIPTIONS_BATCH_SIZE})"
-        )
-
-        language_scanned = 0
-        start = time.monotonic()
-        for batch in itertools.batched(app_ids, DESCRIPTIONS_BATCH_SIZE):
-            language_scanned += len(batch)
-            try:
-                items = steam.get_store_items(
+    for batch in itertools.batched(app_ids, DESCRIPTIONS_BATCH_SIZE):
+        scanned += len(batch)
+        # All languages or none: the English fallback is spotted by comparing
+        # a game's languages, which must come from the same fetch.
+        try:
+            rows = [
+                row
+                for language in config.languages
+                for row in description_rows(
                     list(batch),
-                    {"include_full_description": True},
-                    language=language,
+                    language,
+                    steam.get_store_items(
+                        list(batch),
+                        {"include_full_description": True},
+                        language=language,
+                    ),
                 )
-            except Exception:
-                context.log.exception(
-                    f"{language}: batch starting at app_id={batch[0]} failed"
-                )
-                batches_failed += 1
-                continue
+            ]
+        except Exception:
+            context.log.exception(f"Batch starting at app_id={batch[0]} failed")
+            batches_failed += 1
+            continue
 
-            rows = description_rows(list(batch), language, items)
-            clickhouse.insert(
-                "steam_game_descriptions",
-                rows,
-                ["app_id", "language", "description_bbcode"],
-            )
-            missing += sum(1 for *_, description in rows if description is None)
+        clickhouse.insert(
+            "steam_game_descriptions",
+            rows,
+            ["app_id", "language", "description_bbcode"],
+        )
+        missing += sum(1 for *_, description in rows if description is None)
 
-            elapsed = time.monotonic() - start
-            context.log.info(
-                f"{language}: scanned {language_scanned}/{total} "
-                f"({language_scanned / total:.0%}) "
-                f"— {language_scanned / elapsed:.0f} games/s"
-            )
-        scanned += language_scanned
+        elapsed = time.monotonic() - start
+        context.log.info(
+            f"Scanned {scanned}/{total} ({scanned / total:.0%}) "
+            f"— {scanned / elapsed:.0f} games/s"
+        )
 
     if batches_failed:
         context.log.warning(
             f"{batches_failed} batches failed, picked up on the next run "
-            f"(after {config.cycle_days + 1} days for an already fetched description)"
+            f"(after {config.cycle_days + 1} days for an already fetched game)"
         )
 
     return MaterializeResult(
         metadata={
-            "descriptions_scanned": MetadataValue.int(scanned),
+            "games_scanned": MetadataValue.int(scanned),
             "descriptions_missing": MetadataValue.int(missing),
             "batches_failed": MetadataValue.int(batches_failed),
         }

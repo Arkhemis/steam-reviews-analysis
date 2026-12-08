@@ -5,7 +5,8 @@ models:
     description: >
       "About This Game" text of the games on the store as plain text, one row
       per game and language. A language only appears when the game is really
-      translated into it: Steam's English fallback is dropped.
+      translated into it: Steam's English fallback is dropped. A translation
+      whose game has no English text yet is kept unchecked.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
