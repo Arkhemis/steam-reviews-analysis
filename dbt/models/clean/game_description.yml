@@ -11,10 +11,10 @@ models:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns:
-              - steam_app_id
+              - app_id
               - language
     columns:
-      - name: steam_app_id
+      - name: app_id
         description: Steam application ID.
         data_tests:
           - not_null

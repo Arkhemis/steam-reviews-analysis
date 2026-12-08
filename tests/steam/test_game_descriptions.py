@@ -90,3 +90,16 @@ def test_nothing_is_written_when_one_language_fails():
 
     assert clickhouse.inserted == []
     assert result.metadata["batches_failed"].value == 1
+
+
+def test_english_is_always_fetched():
+    clickhouse = FakeClickHouse([620])
+
+    steam_game_descriptions.op.compute_fn.decorated_fn(
+        context=build_asset_context(),
+        config=SteamGameDescriptionsConfig(languages=["french"]),
+        steam=FakeSteam(),
+        clickhouse=clickhouse,
+    )
+
+    assert [language for _, language, _ in clickhouse.inserted] == ["english", "french"]

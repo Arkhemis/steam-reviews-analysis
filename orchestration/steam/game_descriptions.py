@@ -36,7 +36,7 @@ overdue_apps AS (
     FROM steam_game_descriptions
     WHERE language IN {languages:Array(String)}
     GROUP BY ALL
-    HAVING min(loaded_at) < now() - INTERVAL {cycle_days:UInt32} + 1 DAY
+    HAVING toDate(min(loaded_at)) <= today() - {cycle_days:UInt32}
 )
 
 SELECT app_id
@@ -86,16 +86,18 @@ def steam_game_descriptions(
     steam: SteamResource,
     clickhouse: ClickHouseResource,
 ) -> MaterializeResult:
+    # English is always fetched: the model spots Steam's English fallback with it.
+    languages = ["english", *(lang for lang in config.languages if lang != "english")]
     app_ids = [
         row["app_id"]
         for row in clickhouse.query(
             SELECT_APPS_SQL,
-            {"languages": config.languages, "cycle_days": config.cycle_days},
+            {"languages": languages, "cycle_days": config.cycle_days},
         )
     ]
     total = len(app_ids)
     context.log.info(
-        f"Descriptions of {total} games in {', '.join(config.languages)} "
+        f"Descriptions of {total} games in {', '.join(languages)} "
         f"(batches of {DESCRIPTIONS_BATCH_SIZE})"
     )
 
@@ -111,7 +113,7 @@ def steam_game_descriptions(
         try:
             rows = [
                 row
-                for language in config.languages
+                for language in languages
                 for row in description_rows(
                     list(batch),
                     language,
@@ -143,7 +145,7 @@ def steam_game_descriptions(
     if batches_failed:
         context.log.warning(
             f"{batches_failed} batches failed, picked up on the next run "
-            f"(after {config.cycle_days + 1} days for an already fetched game)"
+            f"(the next day for an already fetched game)"
         )
 
     return MaterializeResult(

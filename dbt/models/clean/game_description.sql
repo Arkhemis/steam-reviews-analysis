@@ -1,8 +1,8 @@
-{{ config(order_by='(steam_app_id, language)') }}
+{{ config(order_by='(app_id, language)') }}
 
 WITH descriptions AS (
     SELECT
-        app_id AS steam_app_id,
+        app_id,
         language,
         description_bbcode
     FROM {{ source('raw', 'steam_game_descriptions') }}
@@ -11,22 +11,24 @@ WITH descriptions AS (
 
 english_descriptions AS (
     SELECT
-        steam_app_id,
+        app_id,
         description_bbcode AS english_bbcode
     FROM descriptions
     WHERE language = 'english'
 )
 
 SELECT
-    d.steam_app_id AS steam_app_id,
+    d.app_id AS app_id,
     d.language AS language,
     -- BBCode to plain text, one paragraph per line:
-    -- 1. images and videos dropped with their content;
+    -- 1. images and videos dropped with their content (a URL, never nested text);
     -- 2. block tags (paragraphs, headings, list items, quotes, tables) become line breaks;
     -- 3. inline tags (bold, links, spoilers…) dropped, their text kept;
-    -- 4. spaces and tabs collapsed, blank lines removed.
-    -- A closed tag list: Steam writes them in lowercase, and bracketed words
-    -- such as "[Story]" are part of the text.
+    -- 4. Steam's escaped brackets (\[) turned back into brackets;
+    -- 5. spaces and tabs collapsed, blank lines removed.
+    -- A closed, case-insensitive tag list: bracketed words such as "[Story]"
+    -- are part of the text. A known tag is dropped even when escaped:
+    -- translators type "\[b]" by hand.
     nullIf(
         trim(
             BOTH ' \n' FROM
@@ -35,15 +37,19 @@ SELECT
                     replaceRegexpAll(
                         replaceRegexpAll(
                             replaceRegexpAll(
-                                d.description_bbcode,
-                                '(?s)\\[(img|video|previewyoutube)\\b[^\\]]*\\].*?\\[/(img|video|previewyoutube)\\]',
-                                ''
+                                replaceRegexpAll(
+                                    d.description_bbcode,
+                                    '(?i)\\[(img|video|previewyoutube)\\b[^\\]]*\\][^\\[]*\\[/(img|video|previewyoutube)\\]',
+                                    ''
+                                ),
+                                '(?i)\\\\?\\[/?(p|h[1-6]|list|olist|\\*|hr|quote|table|tr|th|td|code)([ =][^\\]]*)?\\]',
+                                '\n'
                             ),
-                            '\\[/?(p|h[1-6]|list|olist|\\*|hr|quote|table|tr|th|td|code)([ =][^\\]]*)?\\]',
-                            '\n'
+                            '(?i)\\\\?\\[/?(b|i|u|s|strike|url|spoiler|noparse|expand|carousel)([ =][^\\]]*)?\\]',
+                            ''
                         ),
-                        '\\[/?(b|i|u|s|strike|url|spoiler|noparse|expand|carousel)([ =][^\\]]*)?\\]',
-                        ''
+                        '\\\\([\\[\\]])',
+                        '\\1'
                     ),
                     '[ \\t\\r]+',
                     ' '
@@ -56,7 +62,7 @@ SELECT
     ) AS description
 
 FROM descriptions AS d
-LEFT JOIN english_descriptions AS e ON d.steam_app_id = e.steam_app_id
+LEFT JOIN english_descriptions AS e ON d.app_id = e.app_id
 -- Steam answers in English when a game has no translation: such a row is not
 -- a description in that language. Kept while the English text is not fetched yet.
 WHERE

@@ -54,7 +54,7 @@ def descriptions(warehouse, *rows) -> dict[tuple[int, str], str | None]:
         render_model() + "\nSETTINGS final = 1, join_use_nulls = 1", "JSONEachRow"
     )
     lines = [json.loads(line) for line in str(result).splitlines() if line]
-    return {(r["steam_app_id"], r["language"]): r["description"] for r in lines}
+    return {(r["app_id"], r["language"]): r["description"] for r in lines}
 
 
 def test_bbcode_becomes_one_paragraph_per_line(warehouse):
@@ -107,3 +107,28 @@ def test_missing_or_image_only_descriptions(warehouse):
     )
 
     assert rows == {(2, "english"): None}
+
+
+def test_escaped_brackets_are_text_but_escaped_tags_are_dropped(warehouse):
+    # Hades in French, as Steam returns it.
+    bbcode = "\\[B]Hades\\[/b] est un rogue-like. \\[Humor] et \\[18+]"
+
+    rows = descriptions(warehouse, (1145360, "french", bbcode))
+
+    assert rows[(1145360, "french")] == "Hades est un rogue-like. [Humor] et [18+]"
+
+
+def test_uppercase_tags_are_dropped(warehouse):
+    rows = descriptions(
+        warehouse, (1, "english", "[B]Features[/B][LIST][*]Co-op[/LIST]")
+    )
+
+    assert rows[(1, "english")] == "Features\nCo-op"
+
+
+def test_an_unclosed_image_keeps_the_text_after_it(warehouse):
+    bbcode = '[img src="a.png"][p]Story text[/p][video mp4=x][/video]'
+
+    rows = descriptions(warehouse, (1, "english", bbcode))
+
+    assert rows[(1, "english")] == '[img src="a.png"]\nStory text'
