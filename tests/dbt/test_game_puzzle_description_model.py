@@ -96,7 +96,7 @@ def test_keeps_a_known_game_with_a_playable_description(warehouse):
 @pytest.mark.parametrize(
     "overrides",
     [
-        {"nb_reviews": 4_999},
+        {"nb_reviews": 9_999},
         {"is_delisted": True},
         {"is_available": False},
         {"app_type": "DLC"},

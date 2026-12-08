@@ -4,7 +4,7 @@ models:
   - name: game_puzzle_description
     description: >
       Store descriptions the website's word-guessing game (Gamentix) draws its
-      daily puzzle from: available games with 5,000 reviews or more, whose
+      daily puzzle from: available games with 10,000 reviews or more, whose
       description holds 60 to 450 words. One row per game and language, only
       in the languages the game is really translated into.
     data_tests:

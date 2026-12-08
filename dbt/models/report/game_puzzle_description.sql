@@ -30,5 +30,5 @@ WHERE
     AND g.is_available
     AND g.game_name IS NOT NULL
     AND NOT r.is_delisted
-    AND r.nb_reviews >= 5000
+    AND r.nb_reviews >= 10000
     AND d.nb_words BETWEEN 60 AND 450
