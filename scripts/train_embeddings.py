@@ -15,7 +15,9 @@ Run by hand on a workstation, not by Dagster:
 3. Reduce: keeps the most frequent words and writes what the website loads:
    - `<language>.words.txt`: one word per line, most frequent first;
    - `<language>.vectors.f16`: one row per word, same order, `dim` float16
-     values per row, little-endian, L2-normalised so a dot product is a cosine;
+     values per row, little-endian, L2-normalised so a dot product is a cosine,
+     after removing the directions all words share (see
+     `remove_common_directions`);
    - `<language>.meta.json`: word count, dimension and training parameters.
 
 Tokens are lowercase runs of Unicode letters and digits: "L'arme" gives "l" and
@@ -72,6 +74,21 @@ def export_corpus(ssh_host: str, query: str, corpus_path: Path) -> None:
     partial_path.rename(corpus_path)
 
 
+def remove_common_directions(vectors: np.ndarray, nb_components: int = 2) -> np.ndarray:
+    """Subtract the mean vector and the top principal components ("all-but-the-top").
+
+    Raw fastText vectors share a common direction that inflates every cosine,
+    most of all for frequent words: "de" scored above 0.35 against half the
+    words of a description. Without it, function words light up about as
+    rarely as on Pédantix (4 to 7 % of a page) and content words keep their
+    neighbours. The components are estimated on the 50,000 most frequent words.
+    """
+    centered = vectors - vectors.mean(axis=0)
+    _, _, components = np.linalg.svd(centered[:50_000], full_matrices=False)
+    top = components[:nb_components]
+    return centered - (centered @ top.T) @ top
+
+
 def reduce_vocabulary(
     words: list[str], counts: list[int], vectors: np.ndarray, max_words: int
 ) -> tuple[list[str], np.ndarray]:
@@ -83,7 +100,7 @@ def reduce_vocabulary(
     kept = [i for i in order if words[i].isalnum() and not words[i].isdigit()][
         :max_words
     ]
-    kept_vectors = vectors[kept].astype(np.float32)
+    kept_vectors = remove_common_directions(vectors[kept].astype(np.float32))
     norms = np.linalg.norm(kept_vectors, axis=1, keepdims=True)
     kept_vectors /= np.where(norms == 0, 1, norms)
     return [words[i] for i in kept], kept_vectors.astype("<f2")
@@ -108,6 +125,11 @@ def main() -> None:
     parser.add_argument(
         "--export-only", action="store_true", help="Stop once the corpus is exported"
     )
+    parser.add_argument(
+        "--reduce-only",
+        action="store_true",
+        help="Reuse the trained <language>.bin and only rewrite the website files",
+    )
     args = parser.parse_args()
 
     language = args.language
@@ -116,7 +138,10 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     corpus_path = out_dir / f"{language}.corpus.txt"
-    if corpus_path.exists():
+    model_path = out_dir / f"{language}.bin"
+    if args.reduce_only:
+        pass
+    elif corpus_path.exists():
         print(f"Reusing {corpus_path}")
     else:
         print(f"Exporting {language} corpus ({review_sample_pct}% of reviews)…")
@@ -126,16 +151,19 @@ def main() -> None:
     if args.export_only:
         return
 
-    print("Training…")
-    model = fasttext.train_unsupervised(
-        str(corpus_path),
-        model="skipgram",
-        dim=args.dim,
-        epoch=args.epoch,
-        minCount=args.min_count,
-        thread=args.threads,
-    )
-    model.save_model(str(out_dir / f"{language}.bin"))
+    if args.reduce_only:
+        model = fasttext.load_model(str(model_path))
+    else:
+        print("Training…")
+        model = fasttext.train_unsupervised(
+            str(corpus_path),
+            model="skipgram",
+            dim=args.dim,
+            epoch=args.epoch,
+            minCount=args.min_count,
+            thread=args.threads,
+        )
+        model.save_model(str(model_path))
 
     words, counts = model.get_words(include_freq=True)
     vectors = np.stack([model.get_word_vector(word) for word in words])
@@ -151,6 +179,7 @@ def main() -> None:
         "dim": args.dim,
         "dtype": "float16-le",
         "normalised": True,
+        "common_directions_removed": 2,
         "review_sample_pct": review_sample_pct,
         "epoch": args.epoch,
         "min_count": args.min_count,
