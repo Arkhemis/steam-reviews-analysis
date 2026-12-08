@@ -69,7 +69,7 @@ def test_store_items_have_their_own_interval(clock):
     )
     start = clock.now
     for _ in range(3):
-        steam.get_store_items([730])
+        steam.get_store_items([730], {})
     assert clock.now - start == pytest.approx(2.6)
 
 
@@ -81,7 +81,7 @@ def test_429_on_store_items_pauses_seconds_not_minutes(clock):
 
     steam = steam_with_transport(handler)
     start = clock.now
-    steam.get_store_items([730])
+    steam.get_store_items([730], {})
 
     assert clock.now - start == pytest.approx(5)
     assert steam._lanes["reviews"].paused_until == 0.0

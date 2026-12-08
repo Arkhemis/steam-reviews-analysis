@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: game_description
+    description: >
+      "About This Game" text of the games on the store as plain text, one row
+      per game and language. A language only appears when the game is really
+      translated into it: Steam's English fallback is dropped. A translation
+      whose game has no English text yet is kept unchecked.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - app_id
+              - language
+    columns:
+      - name: app_id
+        description: Steam application ID.
+        data_tests:
+          - not_null
+
+      - name: language
+        description: Steam language code (english, french…), as in the reviews.
+        data_tests:
+          - not_null
+
+      - name: description
+        description: >
+          Plain text, one paragraph or list item per line, without images or
+          videos. NULL when the page only holds images.
