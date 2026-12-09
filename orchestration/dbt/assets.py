@@ -33,7 +33,10 @@ class LayerGroupedDbtTranslator(DagsterDbtTranslator):
 
 
 # Join two ingestion branches: in the main definition, their whole step would wait for them.
-BRIDGE_MODELS = "game_detail game_event_highlight console_game_rating"
+BRIDGE_MODELS = (
+    "game_detail game_event_highlight console_game_rating "
+    "steam_player review_highlight_author review_highlight review_window_highlight"
+)
 
 
 def _dbt_build(

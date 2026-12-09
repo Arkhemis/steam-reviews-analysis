@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: steam_player
+    description: >
+      Typed Steam profiles from the ISteamUser/GetPlayerSummaries payload, for
+      the authors of the reviews shown on the website. Deleted accounts are
+      left out.
+    columns:
+      - name: user_id
+        description: Steam ID (64-bit) of the player.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: personaname
+        description: Player's current display name.
+        data_tests:
+          - not_null
+
+      - name: profile_url
+        description: URL of the player's Steam profile (vanity URL when set).
+        data_tests:
+          - not_null
+
+      - name: avatar
+        description: >
+          Hash of the player's avatar, from which the website builds the
+          avatars.steamstatic.com URL.
+        data_tests:
+          - not_null
+
+      - name: country_code
+        description: >
+          ISO 3166-1 alpha-2 country the player put on their profile, NULL
+          when not set or the profile is private.
+
+      - name: creation_ts
+        description: Steam account creation timestamp, NULL for a private profile.
+
+      - name: is_public_profile
+        description: True when the profile is public (communityvisibilitystate = 3).

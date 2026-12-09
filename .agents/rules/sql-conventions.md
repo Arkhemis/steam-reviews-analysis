@@ -34,7 +34,11 @@ Why: too many CTEs make the code verbose and harder to read.
 
 ### S3 — CTEs, not subqueries
 
-No `SELECT` nested in a `FROM` or an `IN (…)`: use a CTE, or do everything in a single `SELECT`.
+No `SELECT` nested in a `FROM`: use a CTE, or do everything in a single `SELECT`.
+
+Exception: a filter list read only by an `IN (…)` is written as a subquery, not a CTE.
+
+✅ `AND app_id IN (SELECT g.steam_app_id FROM {{ ref('game_detail') }} AS g WHERE g.app_type = 'DLC')`
 
 ### S4 — Name CTEs and aliases after their content
 
@@ -164,7 +168,7 @@ Comment each relevant CTE, rather than in a header block. The same applies to db
 When sqlfluff flags correct, idiomatic ClickHouse (`LIMIT 1 BY`, `ifNull`, a lambda), keep the code: add a local `-- noqa: <rule>`, or exclude the rule in `.sqlfluff` if the case is general.
 
 ❌ Replacing `LIMIT 1 BY` with `row_number()` + filter to silence a rule
-✅ `WITH dlc AS (  -- noqa: ST03`
+✅ `quantileExactInclusive(0.5)(author_playtime_forever_minutes)  -- noqa: LT01`
 
 ### S18 — Justify a deliberate exception to a convention
 

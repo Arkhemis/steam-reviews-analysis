@@ -21,14 +21,15 @@ SELECT
     s.weighted_vote_score,
 
     s.author_steamid,
-    s.author_personaname,
-    s.author_avatar,
-    s.author_profile_url,
+    -- GetAppReviews no longer sends the author's profile: the review's copy only fills older reviews.
+    coalesce(p.personaname, s.author_personaname) AS author_personaname,
+    coalesce(p.avatar, s.author_avatar) AS author_avatar,
+    coalesce(p.profile_url, s.author_profile_url) AS author_profile_url,
     s.author_playtime_at_review_minutes,
     s.author_last_play_ts,
 
     s.creation_ts
 
 FROM {{ ref('steam_review') }} AS s
-INNER JOIN {{ ref('review_highlight_pick') }} AS p
+INNER JOIN {{ ref('review_highlight_author') }} AS p
     USING (app_id, recommendation_id, update_ts)
