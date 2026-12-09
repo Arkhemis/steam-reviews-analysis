@@ -1,5 +1,17 @@
 {{ config(order_by='steamid') }}
 
+-- Every profile is reloaded each cycle: keep the latest load, then drop deleted accounts.
+WITH latest_player_summaries AS (
+
+    SELECT
+        steamid,
+        payload
+    FROM {{ source('raw', 'steam_player_summaries') }}
+    ORDER BY steamid, loaded_at DESC
+    LIMIT 1 BY steamid
+
+)
+
 SELECT
     steamid,
     JSONExtractString(payload, 'personaname') AS personaname,
@@ -11,5 +23,5 @@ SELECT
     toDateTime(JSONExtract(payload, 'timecreated', 'Nullable(Int64)'), 'UTC') AS creation_ts,
     toBool(JSONExtractInt(payload, 'communityvisibilitystate') = 3) AS is_public_profile
 
-FROM {{ source('raw', 'steam_player_summaries') }}
+FROM latest_player_summaries
 WHERE payload IS NOT NULL
