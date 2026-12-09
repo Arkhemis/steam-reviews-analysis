@@ -7,7 +7,7 @@ models:
       the authors of the reviews shown on the website. Deleted accounts are
       left out.
     columns:
-      - name: steamid
+      - name: user_id
         description: Steam ID (64-bit) of the player.
         data_tests:
           - unique

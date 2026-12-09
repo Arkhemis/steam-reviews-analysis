@@ -97,16 +97,6 @@ podium AS (
 
 ),
 
--- ST03: only read through IN, which sqlfluff doesn't see.
-winner_keys AS (  -- noqa: ST03
-
-    SELECT
-        app_id,
-        recommendation_id
-    FROM podium
-
-),
-
 -- IN on the sort key: only the winners' granules are read.
 winner_reviews AS (
 
@@ -125,15 +115,7 @@ winner_reviews AS (
         creation_ts
     FROM {{ ref('steam_review') }}
     WHERE
-        (app_id, recommendation_id) IN winner_keys
-
-),
-
--- ST03: only read through IN, which sqlfluff doesn't see.
-winner_authors AS (  -- noqa: ST03
-
-    SELECT author_steamid
-    FROM winner_reviews
+        (app_id, recommendation_id) IN (SELECT app_id, recommendation_id FROM podium)
 
 ),
 
@@ -141,11 +123,11 @@ winner_authors AS (  -- noqa: ST03
 winner_players AS (
 
     SELECT
-        steamid,
+        user_id,
         personaname,
         avatar
     FROM {{ ref('steam_player') }}
-    WHERE steamid IN winner_authors
+    WHERE user_id IN (SELECT author_steamid FROM winner_reviews)
 
 )
 
@@ -180,4 +162,4 @@ INNER JOIN windows AS w
 INNER JOIN winner_reviews AS r
     USING (recommendation_id, app_id)
 LEFT JOIN winner_players AS pl
-    ON r.author_steamid = pl.steamid
+    ON r.author_steamid = pl.user_id

@@ -5,17 +5,8 @@
 ) }}
 
 -- Separate table: review_highlight joins this top without carrying the texts through the windows.
--- ST03: dlc is only read through IN, which sqlfluff doesn't see.
-WITH dlc AS (  -- noqa: ST03
-
-    SELECT steam_app_id
-    FROM {{ ref('game_detail') }}
-    WHERE app_type = 'DLC'
-
-),
-
 -- A single read of clean: ClickHouse recomputes a CTE on every reference.
-ranked_reviews AS (
+WITH ranked_reviews AS (
 
     SELECT
         recommendation_id,
@@ -37,7 +28,7 @@ ranked_reviews AS (
             -- Steam doesn't count playtime for a DLC: it comes in as NULL.
             OR (
                 author_playtime_at_review_minutes IS NULL
-                AND app_id IN dlc
+                AND app_id IN (SELECT steam_app_id FROM {{ ref('game_detail') }} WHERE app_type = 'DLC')
             )
         )
         AND review_text_length > {{ var('min_review_length', 20) }}

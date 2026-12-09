@@ -1,4 +1,4 @@
-{{ config(order_by='steamid') }}
+{{ config(order_by='user_id') }}
 
 -- Every profile is reloaded each cycle: keep the latest load, then drop deleted accounts.
 WITH latest_player_summaries AS (
@@ -13,7 +13,7 @@ WITH latest_player_summaries AS (
 )
 
 SELECT
-    steamid,
+    steamid AS user_id,
     JSONExtractString(payload, 'personaname') AS personaname,
     JSONExtractString(payload, 'profileurl') AS profile_url,
     -- Hash, like author_avatar in steam_review: the website builds the URL.
