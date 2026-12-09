@@ -38,7 +38,7 @@ No `SELECT` nested in a `FROM`: use a CTE, or do everything in a single `SELECT`
 
 Exception: a filter list read only by an `IN (…)` is written as a subquery, not a CTE.
 
-✅ `WHERE app_id IN (SELECT steam_app_id FROM {{ ref('game_detail') }} WHERE app_type = 'DLC')`
+✅ `AND app_id IN (SELECT g.steam_app_id FROM {{ ref('game_detail') }} AS g WHERE g.app_type = 'DLC')`
 
 ### S4 — Name CTEs and aliases after their content
 

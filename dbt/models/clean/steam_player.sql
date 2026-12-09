@@ -7,7 +7,7 @@ WITH latest_player_summaries AS (
         steamid,
         payload
     FROM {{ source('raw', 'steam_player_summaries') }}
-    ORDER BY steamid, loaded_at DESC
+    ORDER BY steamid ASC, loaded_at DESC
     LIMIT 1 BY steamid
 
 )

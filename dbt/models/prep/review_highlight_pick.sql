@@ -28,7 +28,11 @@ WITH ranked_reviews AS (
             -- Steam doesn't count playtime for a DLC: it comes in as NULL.
             OR (
                 author_playtime_at_review_minutes IS NULL
-                AND app_id IN (SELECT steam_app_id FROM {{ ref('game_detail') }} WHERE app_type = 'DLC')
+                AND app_id IN (
+                    SELECT g.steam_app_id
+                    FROM {{ ref('game_detail') }} AS g
+                    WHERE g.app_type = 'DLC'
+                )
             )
         )
         AND review_text_length > {{ var('min_review_length', 20) }}

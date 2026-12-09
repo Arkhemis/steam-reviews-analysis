@@ -115,7 +115,12 @@ winner_reviews AS (
         creation_ts
     FROM {{ ref('steam_review') }}
     WHERE
-        (app_id, recommendation_id) IN (SELECT app_id, recommendation_id FROM podium)
+        (app_id, recommendation_id) IN (
+            SELECT
+                p.app_id,
+                p.recommendation_id
+            FROM podium AS p
+        )
 
 ),
 
@@ -127,7 +132,10 @@ winner_players AS (
         personaname,
         avatar
     FROM {{ ref('steam_player') }}
-    WHERE user_id IN (SELECT author_steamid FROM winner_reviews)
+    WHERE user_id IN (
+        SELECT r.author_steamid
+        FROM winner_reviews AS r
+    )
 
 )
 
