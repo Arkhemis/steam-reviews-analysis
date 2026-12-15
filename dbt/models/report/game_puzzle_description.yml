@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: game_puzzle_description
+    description: >
+      Store descriptions the website's word-guessing game (Gamentix) draws its
+      daily puzzle from: available games with 10,000 reviews or more, whose
+      description holds 60 to 450 words. One row per game and language, only
+      in the languages the game is really translated into.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - app_id
+              - language
+    columns:
+      - name: app_id
+        description: Steam application ID.
+        data_tests:
+          - not_null
+
+      - name: language
+        description: Steam language code (english, french…), as in the reviews.
+        data_tests:
+          - not_null
+
+      - name: game_name
+        description: Store name of the game, the answer of the puzzle.
+        data_tests:
+          - not_null
+
+      - name: description
+        description: >
+          Plain text "About This Game", one paragraph or list item per line
+          (see game_description).
+        data_tests:
+          - not_null
+
+      - name: nb_words
+        description: >
+          Number of words in the description, counted as runs of Unicode
+          letters and digits.
+        data_tests:
+          - not_null
+
+      - name: nb_reviews
+        description: Total number of Steam reviews of the game.
+        data_tests:
+          - not_null
