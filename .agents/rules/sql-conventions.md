@@ -14,7 +14,7 @@ Never hardcode a table name (`clean.steam_review`, `raw.steam_game_details`) in 
 
 ### S2 — One CTE per major step, not per operation
 
-CTE order: *import* → *logic* → *final `SELECT`*. Each major transformation step gets its own CTE; a single operation does not.
+CTE order: *logic* → *final `SELECT`*. Read `{{ ref() }}` and `{{ source() }}` directly where they are used: no pass-through CTE that only selects from them. Each major transformation step gets its own CTE; a single operation does not.
 
 Create a CTE when the step:
 - changes the grain (aggregation, `ARRAY JOIN`);

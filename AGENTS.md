@@ -11,7 +11,7 @@ Human setup (Docker Compose, uv, `.env`) is in [README.md](README.md).
 
 - The project has a single target, `dev`, which points at `CLICKHOUSE_HOST` (default `localhost:8123`). Locally, that port is an **SSH tunnel to the prod ClickHouse** (`ssh -fN -L 8123:127.0.0.1:8123 steam`): there is no populated local database. **Every dbt command that writes, writes to prod.**
 - Run dbt as `uv run dbt <cmd> --project-dir dbt --profiles-dir dbt`. Never `source .env` or pass it to `--env-file`: one unquoted value breaks both and can print a secret. Load it with a small Python loader, or pass dummy `CLICKHOUSE_*` values for commands that don't connect (`dbt parse`).
-- **READ** operations (`parse`, `compile`, `ls`, `show`, `SELECT`, `DESCRIBE`, `system.*` tables) → run autonomously. Any **WRITE / destructive** operation (`dbt run/build/seed/snapshot/run-operation`, `--full-refresh`, `INSERT/ALTER/DELETE/CREATE/DROP/TRUNCATE/RENAME`, materializing a Dagster asset, git `commit`/`push`) → **ask for explicit confirmation first, every time**.
+- **READ** operations (`parse`, `compile`, `ls`, `show`, `SELECT`, `DESCRIBE`, `system.*` tables) → run autonomously. Any **WRITE / destructive** operation (`dbt run/build/seed/snapshot/run-operation`, `--full-refresh`, `INSERT/ALTER/DELETE/CREATE/DROP/TRUNCATE/RENAME`, materializing a Dagster asset, git `commit`/`push`) → **ask for explicit confirmation first, every time**. Invoking `/open-pr` is that confirmation for the push it makes.
 - Never read credentials (`.env`, `~/apps/steam-reviews-analysis/.env` on the VPS): ask the user to run the command that needs them.
 
 ## Safety and cost guardrails
